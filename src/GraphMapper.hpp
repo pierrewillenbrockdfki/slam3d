@@ -194,7 +194,9 @@ namespace slam3d
 		                                boost::uuids::uuid source_uuid,
 		                                const Transform& tf,
 		                                const Covariance& cov,
-										const std::string& sensor) = 0;
+										const std::string& sensor,
+                                                                                bool apriori_map
+                                               ) = 0;
 
 		/**
 		 * @brief Add a constraint from another robot between two measurements.

@@ -34,6 +34,7 @@ BoostMapper::BoostMapper(Logger* log)
 	mVertexIndex.insert(UuidMap::value_type(origin->getUniqueId(), root));
 
 	mLastVertex = 0;
+        apriori_map_id = -1;
 }
 
 BoostMapper::~BoostMapper()
@@ -124,6 +125,8 @@ VertexList BoostMapper::getNearbyVertices(const Transform &tf, float radius)
 	
 	// Write the result
 	VertexList result;
+        if(apriori_map_id > 0)
+            result.push_back(apriori_map_id);
 	std::vector<int>::iterator it = neighbors[0].begin();
 	std::vector<NeighborIndex::DistanceType>::iterator d = distances[0].begin();
 	for(; it < neighbors[0].end(); ++it, ++d)
@@ -397,7 +400,7 @@ TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* 
 	return twc;
 }
 
-void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, const Transform& tf, const Covariance& cov, const std::string& sensor)
+void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, const Transform& tf, const Covariance& cov, const std::string& sensor, bool apriori_map)
 {
 	if(mVertexIndex.find(m->getUniqueId()) != mVertexIndex.end())
 	{
@@ -408,6 +411,8 @@ void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, c
 	Transform pose = mPoseGraph[source].corrected_pose * tf;
 	Vertex target = addVertex(m, pose);
 	addEdge(source, target, tf, cov, sensor, "ext");
+        if(apriori_map)
+            apriori_map_id = target;
 }
 
 void BoostMapper::addExternalConstraint(boost::uuids::uuid s, boost::uuids::uuid t, const Transform& tf, const Covariance& cov, const std::string& sensor)
