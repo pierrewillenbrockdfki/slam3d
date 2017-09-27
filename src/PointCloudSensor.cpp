@@ -98,7 +98,7 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	icp.align(result);
 
 	// Check if ICP was successful (kind of...)
-	if(!icp.hasConverged() || icp.getFitnessScore() > config.max_fitness_score)
+	if(!icp.hasConverged() || icp.getFitnessScore(config.max_correspondence_distance) > config.max_fitness_score)
 	{
 		throw NoMatch((boost::format("ICP failed with Fitness-Score %1% > %2%") % icp.getFitnessScore() % config.max_fitness_score).str());
 	}
