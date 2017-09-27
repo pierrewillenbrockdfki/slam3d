@@ -52,6 +52,10 @@ namespace slam3d
 		bool compute(unsigned iterations);
 		void clear();
 		void saveGraph(std::string filename);
+		/**
+		 * Modifies the epsilon parameter of the dynamic covariance scaling robust kernel.
+		 */
+		void setDCSEpsilon(double epsilon);
 		
 		IdPoseVector getCorrections();
 		
