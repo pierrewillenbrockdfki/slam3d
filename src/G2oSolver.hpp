@@ -31,6 +31,7 @@ namespace slam3d
 		g2o::SparseOptimizer mOptimizer;
 		g2o::HyperGraph::VertexSet mNewVertices;
 		g2o::HyperGraph::EdgeSet mNewEdges;
+		g2o::RobustKernel* mRobustKernel;
 		
 		IdPoseVector mCorrections;
 		bool mInitialized;
