@@ -34,6 +34,7 @@
 #include <g2o/types/slam3d/types_slam3d.h>
 #include <g2o/solvers/cholmod/linear_solver_cholmod.h>
 #include <g2o/core/sparse_optimizer_terminate_action.h>
+#include <g2o/core/robust_kernel_impl.h>
 
 #include <boost/format.hpp>
 
@@ -46,6 +47,7 @@ struct G2oSolver::Internal
 	g2o::SparseOptimizer optimizer;
 	g2o::HyperGraph::VertexSet newVertices;
 	g2o::HyperGraph::EdgeSet newEdges;
+	g2o::RobustKernel* robustKernel;
 };
 
 G2oSolver::G2oSolver(Logger* logger) : Solver(logger), mInt(new Internal)
@@ -59,13 +61,16 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger), mInt(new Internal)
 	// Set the default terminate action
 	g2o::SparseOptimizerTerminateAction* terminateAction = new g2o::SparseOptimizerTerminateAction;
 	mInt->optimizer.addPostIterationAction(terminateAction);
-	
+
+	mInt->robustKernel = nullptr;
 	mInitialized = false;
 }
 
 G2oSolver::~G2oSolver()
 {
 	clear();
+	if(mInt->robustKernel)
+		delete mInt->robustKernel;
 }
 
 void G2oSolver::addVertex(IdType id, const Transform& pose)
@@ -107,7 +112,10 @@ void G2oSolver::addEdgeSE3(IdType source, IdType target, SE3Constraint::Ptr se3)
 	// Set the measurement (odometry distance between vertices)
 	constraint->setMeasurement(se3->getRelativePose().cast<double>()); // slam3d::Transform  aka Eigen::Isometry3d
 	constraint->setInformation(se3->getInformation().cast<double>());  // slam3d::Covariance<6> aka Eigen::Matrix<double,6,6>
-	
+	constraint->setRobustKernel(mInt->robustKernel);
+	if(mInt->robustKernel)
+		constraint->setRobustKernel(mInt->robustKernel);
+
 	// Add the constraint to the optimizer
 	mInt->optimizer.addEdge(constraint);
 	mInt->newEdges.insert(constraint);
@@ -240,4 +248,16 @@ void G2oSolver::saveGraph(std::string filename)
 	{
 		mLogger->message(ERROR, (boost::format("Could not save %1%.") % filename).str());
 	}
+}
+
+void G2oSolver::setDCSEpsilon(double epsilon)
+{
+	if(epsilon > 0)
+	{
+		if(!mInt->robustKernel)
+			mInt->robustKernel = new g2o::RobustKernelDCS();
+
+		mInt->robustKernel->setDelta(epsilon);
+	}
+
 }
