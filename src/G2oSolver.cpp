@@ -30,6 +30,7 @@
 #include <g2o/types/slam3d/types_slam3d.h>
 #include <g2o/solvers/cholmod/linear_solver_cholmod.h>
 #include <g2o/core/sparse_optimizer_terminate_action.h>
+#include <g2o/core/robust_kernel_impl.h>
 
 #include "boost/format.hpp"
 
@@ -48,6 +49,8 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger)
 	// Set the default terminate action
 	g2o::SparseOptimizerTerminateAction* terminateAction = new g2o::SparseOptimizerTerminateAction;
 	mOptimizer.addPostIterationAction(terminateAction);
+
+	mRobustKernel = new g2o::RobustKernelDCS();
 	
 	mInitialized = false;
 }
@@ -92,6 +95,7 @@ void G2oSolver::addConstraint(unsigned source, unsigned target, Transform tf, Co
 	// Set the measurement (odometry distance between vertices)
 	constraint->setMeasurement(tf.cast<double>());            // slam3d::Transform  aka Eigen::Isometry3d
 	constraint->setInformation(cov.inverse().cast<double>()); // slam3d::Covariance aka Eigen::Matrix<double,6,6>
+	constraint->setRobustKernel(mRobustKernel);
 	
 	// Add the constraint to the optimizer
 	mOptimizer.addEdge(constraint);
@@ -175,6 +179,7 @@ void G2oSolver::clear()
 {
 	mOptimizer.clear();
 	mInitialized = false;
+	delete mRobustKernel;
 }
 
 void G2oSolver::saveGraph(std::string filename)
