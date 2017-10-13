@@ -4,7 +4,8 @@
 #include <pcl/registration/gicp.h>
 #include <pcl/filters/voxel_grid.h>
 #include <pcl/filters/radius_outlier_removal.h>
-
+#include <pcl/octree/octree_pointcloud_voxelcentroid.h>
+#include <pcl/octree/octree_impl.h>
 #include <boost/format.hpp>
 
 using namespace slam3d;
@@ -25,10 +26,16 @@ PointCloudSensor::~PointCloudSensor()
 PointCloud::Ptr PointCloudSensor::downsample(PointCloud::ConstPtr in, double leaf_size) const
 {
 	PointCloud::Ptr out(new PointCloud);
-	pcl::VoxelGrid<PointType> grid;
-	grid.setLeafSize (leaf_size, leaf_size, leaf_size);
-	grid.setInputCloud(in);
-	grid.filter(*out);
+        pcl::octree::OctreePointCloudVoxelCentroid<PointType> ocTree(leaf_size);
+        ocTree.setInputCloud(in);
+        ocTree.addPointsFromInputCloud();
+        ocTree.getVoxelCentroids(out->points);
+        out->width = out->points.size();
+        out->height = 1;
+        out->is_dense = true;
+        out->sensor_orientation_ = in->sensor_orientation_;
+        out->sensor_origin_ = in->sensor_origin_;
+        out->header = in->header;
 	return out;
 }
 
