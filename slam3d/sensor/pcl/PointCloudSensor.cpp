@@ -35,6 +35,8 @@
 #include <pcl/sample_consensus/ransac.h>
 #include <pcl/sample_consensus/sac_model_plane.h>
 
+#include <pcl/octree/octree_pointcloud_voxelcentroid.h>
+#include <pcl/octree/octree_impl.h>
 #include <boost/format.hpp>
 
 #define PI 3.141592654
@@ -59,10 +61,16 @@ PointCloud::Ptr PointCloudSensor::downsample(PointCloud::ConstPtr in, double lea
 	PointCloud::Ptr out(new PointCloud);
 	if(in->size() > 0)
 	{
-		pcl::VoxelGrid<PointType> grid;
-		grid.setLeafSize (leaf_size, leaf_size, leaf_size);
-		grid.setInputCloud(in);
-		grid.filter(*out);
+		pcl::octree::OctreePointCloudVoxelCentroid<PointType> ocTree(leaf_size);
+		ocTree.setInputCloud(in);
+		ocTree.addPointsFromInputCloud();
+		ocTree.getVoxelCentroids(out->points);
+		out->width = out->points.size();
+		out->height = 1;
+		out->is_dense = true;
+		out->sensor_orientation_ = in->sensor_orientation_;
+		out->sensor_origin_ = in->sensor_origin_;
+		out->header = in->header;
 	}
 	return out;
 }
