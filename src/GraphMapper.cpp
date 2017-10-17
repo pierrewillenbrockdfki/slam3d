@@ -15,6 +15,13 @@ Transform GraphMapper::orthogonalize(const Transform& t)
     return res;
 }
 
+TransformWithCovariance GraphMapper::orthogonalize(const TransformWithCovariance& t)
+{
+	TransformWithCovariance t2 = t;
+	t2.orientation.normalize();
+	return t2;
+}
+
 GraphMapper::GraphMapper(Logger* log)
 {
 	mOdometry = NULL;
@@ -26,7 +33,7 @@ GraphMapper::GraphMapper(Logger* log)
 	mMinRotation = 0.1;
 	mAddOdometryEdges = false;
 	mUseOdometryHeading = false;
-	mCurrentPose = Transform::Identity();
+	mCurrentPose = TransformWithCovariance::Identity();
 	mOptimized = false;
 }
 
@@ -58,12 +65,12 @@ void GraphMapper::registerSensor(Sensor* s)
 	}
 }
 
-Transform GraphMapper::getCurrentPose()
+TransformWithCovariance GraphMapper::getCurrentPose()
 {
 	return mCurrentPose;
 }
 
-void GraphMapper::setCurrentPose(const Transform& pose)
+void GraphMapper::setCurrentPose(const TransformWithCovariance& pose)
 {
 	mCurrentPose = pose;
 }

@@ -129,7 +129,11 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	#if PCL_VERSION_COMPARE(<, 1, 8, 1)
 		icp_result = targetInSource * icp_result;
 	#endif
-	TransformWithCovariance twc(icp_result, Covariance::Identity());
+	// Assume the uncertainty of every successful ICP result to be equal for now
+	Covariance cov;
+	cov << Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
+			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
+	TransformWithCovariance twc(icp_result, cov);
 	return twc;
 }
 
@@ -152,7 +156,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			throw BadMeasurementType();
 		}
 		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->corrected_pose);
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->corrected_pose.getTransform());
 		*accu += *tempCloud;
 	}
 	return accu;

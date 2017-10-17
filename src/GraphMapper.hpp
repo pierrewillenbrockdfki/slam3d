@@ -217,7 +217,7 @@ namespace slam3d
 		 * more often. (e.g. when odometry is available)
 		 * @return current robot pose in map coordinates
 		 */
-		virtual Transform getCurrentPose();
+		virtual TransformWithCovariance getCurrentPose();
 		
 		/**
 		 * @brief Set the robot's pose in map coordinates.
@@ -226,7 +226,7 @@ namespace slam3d
 		 * it can corrupt the mapping process.
 		 * @param pose new pose in map coordinates
 		 */
-		virtual void setCurrentPose(const Transform& pose);
+		virtual void setCurrentPose(const TransformWithCovariance& pose);
 		
 		/**
 		 * @brief Start the backend optimization process.
@@ -331,6 +331,7 @@ namespace slam3d
 
 	protected:
 		static Transform orthogonalize(const Transform& t);
+		static TransformWithCovariance orthogonalize(const TransformWithCovariance& t);
 		bool checkMinDistance(const Transform &t);
 
 		/**
@@ -352,7 +353,7 @@ namespace slam3d
 		Odometry* mOdometry;
 		SensorList mSensors;
 
-		Transform mCurrentPose;
+		TransformWithCovariance mCurrentPose;
 		Transform mLastOdometricPose;
 
 		// Parameters

@@ -26,7 +26,7 @@ BoostMapper::BoostMapper(Logger* log)
 	Vertex root = boost::add_vertex(mPoseGraph);
 	mPoseGraph[root].index = id;
 	mPoseGraph[root].label = "root";
-	mPoseGraph[root].corrected_pose = Transform::Identity();
+	mPoseGraph[root].corrected_pose = TransformWithCovariance::Identity();
 	mPoseGraph[root].measurement = origin;
 
 	// Add it to the indexes, so we can find it by its id and uuid
@@ -41,7 +41,7 @@ BoostMapper::~BoostMapper()
 	
 }
 
-Transform BoostMapper::getCurrentPose()
+TransformWithCovariance BoostMapper::getCurrentPose()
 {
 	if(mLastVertex)
 	{
@@ -86,6 +86,57 @@ EdgeObjectList BoostMapper::getEdgeObjectsFromSensor(const std::string& sensor) 
 	return objectList;
 }
 
+void BoostMapper::buildNeighborIndex(const std::string& sensor)
+{
+	VertexList vertices = getVerticesFromSensor(sensor);
+	int numOfVertices = vertices.size();
+	flann::Matrix<float> points(new float[numOfVertices * 3], numOfVertices, 3);
+
+	IdType row = 0;
+	mNeighborMap.clear();
+	for(VertexList::iterator it = vertices.begin(); it < vertices.end(); ++it)
+	{
+		Eigen::Vector3d t = mPoseGraph[*it].corrected_pose.translation;
+		points[row][0] = t[0];
+		points[row][1] = t[1];
+		points[row][2] = t[2];
+		mNeighborMap.insert(IndexMap::value_type(row, *it));
+		row++;
+	}
+	
+	mNeighborIndex.buildIndex(points);
+}
+
+VertexList BoostMapper::getNearbyVertices(const Transform &tf, float radius)
+{
+	// Fill in the query point
+	flann::Matrix<float> query(new float[3], 1, 3);
+	Transform::ConstTranslationPart t = tf.translation();
+	query[0][0] = t[0];
+	query[0][1] = t[1];
+	query[0][2] = t[2];
+	mLogger->message(DEBUG, (boost::format("Doing NN search from (%1%, %2%, %3%) with radius %4%.")%t[0]%t[1]%t[2]%radius).str());
+	
+	// Find points nearby
+	std::vector< std::vector<int> > neighbors;
+	std::vector< std::vector<NeighborIndex::DistanceType> > distances;
+	int found = mNeighborIndex.radiusSearch(query, neighbors, distances, radius*radius, mSearchParams);
+	
+	// Write the result
+	VertexList result;
+	std::vector<int>::iterator it = neighbors[0].begin();
+	std::vector<NeighborIndex::DistanceType>::iterator d = distances[0].begin();
+	for(; it < neighbors[0].end(); ++it, ++d)
+	{
+		Vertex n = mNeighborMap[*it];
+		result.push_back(n);
+		mLogger->message(DEBUG, (boost::format(" - vertex %1% nearby (d = %2%)") % mPoseGraph[n].index % *d).str());
+	}
+	
+	mLogger->message(DEBUG, (boost::format("Neighbor search found %1% vertices nearby.") % found).str());
+	return result;
+}
+
 bool BoostMapper::optimize(unsigned iterations)
 {
 	if(!mSolver)
@@ -106,7 +157,7 @@ bool BoostMapper::optimize(unsigned iterations)
 	for(IdPoseVector::iterator it = res.begin(); it < res.end(); it++)
 	{
 		unsigned int id = it->first;
-		Transform tf = it->second;
+		TransformWithCovariance tf = it->second;
 		try
 		{
 			Vertex v = mIndexMap.at(id);
@@ -151,18 +202,18 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		Vertex root = mIndexMap.at(0);
 		if(mUseOdometryHeading)
 		{
-			mCurrentPose.linear() = odometry.linear();
+			mCurrentPose.orientation = Eigen::Quaterniond(odometry.linear());
 		}
 		mLastVertex = addVertex(m, mCurrentPose);
 		mLastOdometricPose = odometry;
 		mLogger->message(INFO, "Added first node to the graph.");
 		if(getVertexObjectsFromSensor(sensor->getName()).size() == 1)
 		{
-			addEdge(root, mLastVertex, mCurrentPose, Covariance::Identity(), "none", "root-link");
+			addEdge(root, mLastVertex, mCurrentPose.getTransform(), 0.00001 * Covariance::Identity(), "none", "root-link");
 		}
 		buildNeighborIndex(sensor->getName());
 		linkToNeighbors(mLastVertex, sensor, mMaxNeighorLinks);
-		mCurrentPose = Transform::Identity();
+		mCurrentPose = TransformWithCovariance::Identity();
 		return true;
 	}
 
@@ -173,7 +224,7 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 	if(mOdometry)
 	{
 		odom_dist = orthogonalize(mLastOdometricPose.inverse() * odometry);
-		mCurrentPose = odom_dist;
+		mCurrentPose = TransformWithCovariance(odom_dist);
 		if(!force && !checkMinDistance(odom_dist))
 			return false;
 	}
@@ -202,21 +253,21 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 				if(mPoseGraph[*it].measurement->getSensorName() == sensor->getName())
 					targetObjects.push_back(mPoseGraph[*it]);
 			}
-			target_m = sensor->createCombinedMeasurement(targetObjects, mPoseGraph[mLastVertex].corrected_pose);
+			target_m = sensor->createCombinedMeasurement(targetObjects, mPoseGraph[mLastVertex].corrected_pose.getTransform());
 		}
-		TransformWithCovariance twc = sensor->calculateTransform(target_m, m, mCurrentPose);
-		mCurrentPose = twc.transform;
+		TransformWithCovariance twc = sensor->calculateTransform(target_m, m, mCurrentPose.getTransform());
+		mCurrentPose = twc;
 		
 		if(newVertex)
 		{
-			mPoseGraph[newVertex].corrected_pose = orthogonalize(mPoseGraph[mLastVertex].corrected_pose * twc.transform);
+			mPoseGraph[newVertex].corrected_pose = orthogonalize(mPoseGraph[mLastVertex].corrected_pose * twc);
 		}else
 		{
-			if(!force && !checkMinDistance(twc.transform))
+			if(!force && !checkMinDistance(twc.getTransform()))
 				return false;
-			newVertex = addVertex(m, orthogonalize(mPoseGraph[mLastVertex].corrected_pose * twc.transform));
+			newVertex = addVertex(m, orthogonalize(mPoseGraph[mLastVertex].corrected_pose * twc));
 		}
-		addEdge(mLastVertex, newVertex, twc.transform, twc.covariance, sensor->getName(), "seq");
+		addEdge(mLastVertex, newVertex, twc.getTransform(), twc.getCovariance(), sensor->getName(), "seq");
 	}catch(NoMatch &e)
 	{
 		if(newVertex)
@@ -238,11 +289,11 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 	// Overall last vertex
 	mLastVertex = newVertex;
 	mLastOdometricPose = odometry;
-	mCurrentPose = Transform::Identity();
+	mCurrentPose = TransformWithCovariance::Identity();
 	return true;
 }
 
-Vertex BoostMapper::addVertex(Measurement::Ptr m, const Transform &corrected)
+Vertex BoostMapper::addVertex(Measurement::Ptr m, const TransformWithCovariance &corrected)
 {
 	// Create the new VertexObject and add it to the PoseGraph
 	IdType id = mIndexer.getNext();
@@ -261,7 +312,7 @@ Vertex BoostMapper::addVertex(Measurement::Ptr m, const Transform &corrected)
 	// Add it to the SLAM-Backend for incremental optimization
 	if(mSolver)
 	{
-		mSolver->addNode(id, corrected);
+		mSolver->addNode(id, corrected.getTransform());
 	}
 	
 	mLogger->message(INFO, (boost::format("Created vertex %1% (from %2%:%3%).") % id % m->getRobotName() % m->getSensorName()).str());
@@ -308,8 +359,8 @@ TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* 
 	}
 	
 	// Create virtual measurement for source node
-	Transform sourcePose = mPoseGraph[source].corrected_pose;
-	Transform targetPose = mPoseGraph[target].corrected_pose;
+	TransformWithCovariance sourcePose = mPoseGraph[source].corrected_pose;
+	TransformWithCovariance targetPose = mPoseGraph[target].corrected_pose;
 	
 	Measurement::Ptr source_m = mPoseGraph[source].measurement;
 	Measurement::Ptr target_m = mPoseGraph[target].measurement;
@@ -323,7 +374,7 @@ TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* 
 			if(mPoseGraph[*it].measurement->getSensorName() == sensor->getName())
 				sourceObjects.push_back(mPoseGraph[*it]);
 		}
-		source_m = sensor->createCombinedMeasurement(sourceObjects, sourcePose);
+		source_m = sensor->createCombinedMeasurement(sourceObjects, sourcePose.getTransform());
 
 		// Create virtual measurement for target node
 		VertexList targetVertices = getVerticesInRange(target, sensor->getName(), mPatchBuildingRange);
@@ -333,16 +384,16 @@ TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* 
 			if(mPoseGraph[*it].measurement->getSensorName() == sensor->getName())
 				targetObjects.push_back(mPoseGraph[*it]);
 		}
-		target_m = sensor->createCombinedMeasurement(targetObjects, targetPose);
+		target_m = sensor->createCombinedMeasurement(targetObjects, targetPose.getTransform());
 	}
 	
 	// Estimate the transform from source to target
-	Transform guess = sourcePose.inverse() * targetPose;
-	TransformWithCovariance twc_coarse = sensor->calculateTransform(source_m, target_m, guess, true);
-	TransformWithCovariance twc = sensor->calculateTransform(source_m, target_m, twc_coarse.transform);
+	TransformWithCovariance guess = targetPose.preCompositionInv(sourcePose);
+	TransformWithCovariance twc_coarse = sensor->calculateTransform(source_m, target_m, guess.getTransform(), true);
+	TransformWithCovariance twc = sensor->calculateTransform(source_m, target_m, twc_coarse.getTransform());
 
 	// Create new edge and return the transform
-	addEdge(source, target, twc.transform, twc.covariance, sensor->getName(), "loop");
+	addEdge(source, target, twc.getTransform(), twc.getCovariance(), sensor->getName(), "loop");
 	return twc;
 }
 
@@ -354,7 +405,7 @@ void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, c
 	}
 	
 	Vertex source = mVertexIndex.at(s);
-	Transform pose = mPoseGraph[source].corrected_pose * tf;
+	TransformWithCovariance pose = mPoseGraph[source].corrected_pose * TransformWithCovariance(tf, cov);
 	Vertex target = addVertex(m, pose);
 	addEdge(source, target, tf, cov, sensor, "ext");
 }
@@ -391,7 +442,7 @@ void BoostMapper::linkToNeighbors(Vertex vertex, Sensor* sensor, int max_links)
 		}
 	}
 	
-	std::vector<Vertex> neighbors = getNearbyVertices(mPoseGraph[vertex].corrected_pose, mNeighborRadius);
+	std::vector<Vertex> neighbors = getNearbyVertices(mPoseGraph[vertex].corrected_pose.getTransform(), mNeighborRadius);
 	
 	int count = 0;
 	for(std::vector<Vertex>::iterator it = neighbors.begin(); it != neighbors.end() && count < max_links; ++it)
