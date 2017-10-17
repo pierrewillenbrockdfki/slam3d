@@ -74,7 +74,7 @@ bool Graph::optimize(unsigned iterations)
 	for(IdPoseVector::iterator it = res.begin(); it < res.end(); it++)
 	{
 		unsigned int id = it->first;
-		Transform tf = it->second;
+		TransformWithCovariance tf = it->second;
 		try
 		{
 			setCorrectedPose(id, tf);
@@ -98,7 +98,7 @@ bool Graph::optimized()
 	}
 }
 
-IdType Graph::addVertex(Measurement::Ptr m, const Transform &corrected)
+IdType Graph::addVertex(Measurement::Ptr m, const TransformWithCovariance &corrected)
 {
 	// Create the new VertexObject and add it to the PoseGraph
 	IdType id = mIndexer.getNext();
@@ -195,7 +195,7 @@ const VertexObject& Graph::getVertex(boost::uuids::uuid id) const
 
 Transform Graph::getTransform(IdType source, IdType target) const
 {
-	return getVertex(source).corrected_pose.inverse() * getVertex(target).corrected_pose;
+	return getVertex(target).corrected_pose.preCompositionInv(getVertex(source).corrected_pose);
 }
 
 void Graph::buildNeighborIndex(const std::set<std::string>& sensors)
@@ -217,7 +217,7 @@ void Graph::buildNeighborIndex(const std::set<std::string>& sensors)
 	mNeighborMap.clear();
 	for(VertexObjectList::iterator it = vertices.begin(); it < vertices.end(); ++it)
 	{
-		Transform::TranslationPart t = it->corrected_pose.translation();
+		Eigen::Vector3d t = it->corrected_pose.translation;
 		points[row][0] = t[0];
 		points[row][1] = t[1];
 		points[row][2] = t[2];

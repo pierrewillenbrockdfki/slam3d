@@ -151,9 +151,12 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 	Transform icp_result = align(sourceCloud, targetCloud, guess, mFineConfiguration);
 	
 	// Transform back to robot frame
+	Covariance<6> covariance;
+	covariance << Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
+			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
 	Transform transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
-	Covariance<6> covariance = Covariance<6>::Identity() * mCovarianceScale;
-	
+	covariance = covariance * mCovarianceScale;
+
 	return Constraint::Ptr(new SE3Constraint(mName, transform, covariance.inverse()));
 }
 

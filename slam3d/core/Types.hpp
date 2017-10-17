@@ -30,6 +30,7 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/uuid/nil_generator.hpp>
 #include <Eigen/Geometry>
+#include "TransformWithCovariance.hpp"
 
 #include <string>
 #include <vector>
@@ -51,7 +52,8 @@ namespace slam3d
 	 * @return the orthogonalized transform
 	 */
 	Transform orthogonalize(const Transform& t);
-	
+	TransformWithCovariance orthogonalize(const TransformWithCovariance& t);
+
 	/**
 	 * @class Indexer
 	 * @brief Constructor for continuous identifiers.
@@ -257,7 +259,7 @@ namespace slam3d
 		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		IdType index;
 		std::string label;
-		Transform corrected_pose;
+		TransformWithCovariance corrected_pose;
 		Measurement::Ptr measurement;
 	};
 

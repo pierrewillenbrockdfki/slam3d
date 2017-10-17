@@ -90,6 +90,9 @@ namespace slam3d
 		// point cloud outlier ratio
 		double outlier_ratio;
 
+		double translation_std[3];
+		double rotation_std[3];
+
 		RegistrationParameters() : registration_algorithm(GICP),
 		                           point_cloud_density(0.2),
 		                           max_fitness_score(2.0),
@@ -102,7 +105,15 @@ namespace slam3d
 		                           maximum_optimizer_iterations(20),
 		                           resolution(1.0),
 		                           step_size(0.05),
-		                           outlier_ratio(0.35){};
+		                           outlier_ratio(0.35)
+		{
+			for(unsigned i = 0; i < 3; ++i)
+			{
+				translation_std[i] = 0.05;
+				rotation_std[i] = 0.01;
+			}
+		}
+
 	};
 }
 

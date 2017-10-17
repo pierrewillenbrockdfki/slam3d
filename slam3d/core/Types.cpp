@@ -26,3 +26,10 @@ Transform slam3d::orthogonalize(const Transform& t)
 	res.linear() = q.toRotationMatrix();
 	return res;
 }
+
+TransformWithCovariance slam3d::orthogonalize(const TransformWithCovariance& t)
+{
+	TransformWithCovariance t2 = t;
+	t2.orientation.normalize();
+	return t2;
+}

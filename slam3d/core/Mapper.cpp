@@ -73,7 +73,7 @@ void Mapper::registerSensor(Sensor* s)
 	s->setMapper(this);
 }
 
-Transform Mapper::getCurrentPose()
+TransformWithCovariance Mapper::getCurrentPose()
 {
 	if(mLastIndex > 0)
 		return mGraph->getVertex(mLastIndex).corrected_pose;
@@ -111,7 +111,7 @@ void Mapper::addExternalMeasurement(Measurement::Ptr m, boost::uuids::uuid s, co
 		throw DuplicateMeasurement();
 	}
 	
-	Transform pose = mGraph->getVertex(s).corrected_pose * transform;
+	TransformWithCovariance pose = mGraph->getVertex(s).corrected_pose * transform;
 	IdType source = mGraph->getIndex(s);
 	IdType target = mGraph->addVertex(m, pose);
 	SE3Constraint::Ptr se3(new SE3Constraint(sensor, transform, information));

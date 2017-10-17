@@ -112,7 +112,7 @@ namespace slam3d
 		 * @details The pose is updated at least whenever a new node is added.
 		 * @return current robot pose in map coordinates
 		 */
-		virtual Transform getCurrentPose();
+		virtual TransformWithCovariance getCurrentPose();
 
 		/**
 		 * @brief Get the last vertex, that was locally added to the graph.
