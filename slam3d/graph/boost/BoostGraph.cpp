@@ -311,7 +311,7 @@ float BoostGraph::calculateGraphDistance(IdType source_id, IdType target_id) con
 	return distance[mIndexMap.at(target_id)];
 }
 
-void BoostGraph::setCorrectedPose(IdType id, const Transform& pose)
+void BoostGraph::setCorrectedPose(IdType id, const TransformWithCovariance& pose)
 {
 	mPoseGraph[mIndexMap.at(id)].correctedPose = pose;
 }

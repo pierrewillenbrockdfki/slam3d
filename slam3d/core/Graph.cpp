@@ -74,7 +74,7 @@ bool Graph::optimize(unsigned iterations)
 	for(IdPoseVector::iterator it = res.begin(); it < res.end(); it++)
 	{
 		unsigned int id = it->first;
-		Transform tf = it->second;
+		TransformWithCovariance tf = it->second;
 		try
 		{
 			setCorrectedPose(id, tf);
@@ -98,7 +98,7 @@ bool Graph::optimized()
 	}
 }
 
-IdType Graph::addVertex(Measurement::Ptr m, const Transform &corrected)
+IdType Graph::addVertex(Measurement::Ptr m, const TransformWithCovariance &corrected)
 {
 	// Create the new VertexObject and add it to the PoseGraph
 	IdType id = mIndexer.getNext();
@@ -115,7 +115,7 @@ IdType Graph::addVertex(Measurement::Ptr m, const Transform &corrected)
 	// Add it to the SLAM-Backend for incremental optimization
 	if(mSolver)
 	{
-		mSolver->addVertex(id, corrected);
+		mSolver->addVertex(id, corrected.getTransform());
 		if(mFixNext)
 		{
 			mLogger->message(INFO, (boost::format("Fixed position of vertex %1% in backend.") % id).str());
@@ -183,9 +183,10 @@ const VertexObject Graph::getVertex(boost::uuids::uuid id) const
 	return getVertex(mUuidIndex.at(id));
 }
 
-const Transform Graph::getTransform(IdType source, IdType target) const
+TransformWithCovariance Graph::getTransform(IdType source, IdType target) const
 {
-	return getVertex(source).correctedPose.inverse() * getVertex(target).correctedPose;
+	TransformWithCovariance twc = getVertex(target).correctedPose.preCompositionInv(getVertex(source).correctedPose);
+	return twc;
 }
 
 Measurement::Ptr Graph::getMeasurement(IdType id)
@@ -217,7 +218,7 @@ void Graph::buildNeighborIndex(const std::set<std::string>& sensors)
 	mNeighborMap.clear();
 	for(VertexObjectList::iterator it = vertices.begin(); it < vertices.end(); ++it)
 	{
-		Transform::TranslationPart t = it->correctedPose.translation();
+		Transform::ConstTranslationPart t = it->correctedPose.getTransform().translation();
 		points[row][0] = t[0];
 		points[row][1] = t[1];
 		points[row][2] = t[2];

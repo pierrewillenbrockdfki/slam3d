@@ -27,8 +27,8 @@ addAndGetConstraint(slam3d::Graph* graph, boost::shared_ptr<CONSTRAINT> constrai
 void addVertexToGraph(slam3d::Graph* g, slam3d::IdType exp_id, const std::string& robot, const std::string& sensor)
 {
 	slam3d::Measurement::Ptr m(new TestMeasurement(robot, sensor, slam3d::Transform::Identity()));
-	slam3d::Transform tf = slam3d::Transform::Identity();
-	slam3d::IdType id = g->addVertex(m, tf);
+	slam3d::TransformWithCovariance twc = slam3d::TransformWithCovariance::Identity();
+	slam3d::IdType id = g->addVertex(m, twc);
 	BOOST_CHECK_EQUAL(id, exp_id);
 
 	slam3d::IdType query_res;
@@ -42,10 +42,10 @@ void test_graph_construction(slam3d::Graph* graph)
 	addVertexToGraph(graph, 2, "R1", "S1");
 	addVertexToGraph(graph, 3, "R1", "S2");
 
-	slam3d::SE3Constraint::Ptr c1(new slam3d::SE3Constraint("S1", "s1", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
+	slam3d::SE3Constraint::Ptr c1(new slam3d::SE3Constraint("S1", "s1", slam3d::TransformWithCovariance::Identity()));
 	BOOST_CHECK_NO_THROW(graph->addConstraint(1, 2, c1));
 	
-	slam3d::SE3Constraint::Ptr c2(new slam3d::SE3Constraint("S2", "s2", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
+	slam3d::SE3Constraint::Ptr c2(new slam3d::SE3Constraint("S2", "s2", slam3d::TransformWithCovariance::Identity()));
 	BOOST_CHECK_NO_THROW(graph->addConstraint(2, 3, c2));
 	
 	slam3d::EdgeObject query_res;

@@ -32,7 +32,7 @@
 
 namespace slam3d
 {
-	typedef std::pair<IdType, Transform> IdPose;
+	typedef std::pair<IdType, TransformWithCovariance> IdPose;
 	typedef std::vector<IdPose> IdPoseVector;
 	
 	/**

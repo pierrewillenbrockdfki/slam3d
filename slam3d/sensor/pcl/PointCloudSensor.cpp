@@ -50,10 +50,10 @@
 using namespace slam3d;
 
 template <typename ICP_TYPE>
-Transform doICP(PointCloud::Ptr source,
-          PointCloud::Ptr target,
-          const Transform& guess,
-          const RegistrationParameters& config)
+TransformWithCovariance doICP(PointCloud::Ptr source,
+                              PointCloud::Ptr target,
+                              const TransformWithCovariance& guess,
+                              const RegistrationParameters& config)
 {
 	ICP_TYPE icp;
 	icp.setMaxCorrespondenceDistance(config.max_correspondence_distance);
@@ -71,7 +71,7 @@ Transform doICP(PointCloud::Ptr source,
 	PointCloud result;
 	icp.setInputSource(target);
 	icp.setInputTarget(source);
-	icp.align(result, guess.matrix().cast<float>());
+	icp.align(result, guess.getTransform().matrix().cast<float>());
 
 	// Check if ICP was successful (kind of...)
 	double score = icp.getFitnessScore(config.max_correspondence_distance);
@@ -82,14 +82,20 @@ Transform doICP(PointCloud::Ptr source,
 	
 	// Get estimated transform
 	Transform icp_result(Eigen::Isometry3f(icp.getFinalTransformation()));
-	return icp_result;
+	// Assume the uncertainty of every successful ICP result to be equal for now
+	Covariance<6> cov;
+	cov << Eigen::Matrix3d(Eigen::Map<const Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
+			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<const Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
+	TransformWithCovariance twc(icp_result, cov);
+
+	return twc;
 }
 
 template <typename NDT_TYPE>
-Transform doNDT(PointCloud::Ptr source,
-                PointCloud::Ptr target,
-                const Transform& guess,
-                const RegistrationParameters& config)
+TransformWithCovariance doNDT(PointCloud::Ptr source,
+                              PointCloud::Ptr target,
+                              const TransformWithCovariance& guess,
+                              const RegistrationParameters& config)
 {
 	NDT_TYPE ndt;
 	ndt.setOulierRatio(config.outlier_ratio);
@@ -106,7 +112,7 @@ Transform doNDT(PointCloud::Ptr source,
 	ndt.setInputSource(target);
 	ndt.setInputTarget(source);
 	PointCloud result;
-	ndt.align(result, guess.matrix().cast<float>());
+	ndt.align(result, guess.getTransform().matrix().cast<float>());
 
 	// Check if NDT was successful (kind of...)
 	double score = ndt.getFitnessScore(config.max_correspondence_distance);
@@ -117,13 +123,19 @@ Transform doNDT(PointCloud::Ptr source,
 	
 	// Get estimated transform
 	Eigen::Isometry3f tf_matrix(ndt.getFinalTransformation());
-	return Transform(tf_matrix);
+	// Assume the uncertainty of every successful ICP result to be equal for now
+	Covariance<6> cov;
+	cov << Eigen::Matrix3d(Eigen::Map<const Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
+			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<const Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
+	TransformWithCovariance twc(Transform(tf_matrix), cov);
+
+	return twc;
 }
 
-Transform align(PointCloudMeasurement::Ptr source,
-                PointCloudMeasurement::Ptr target,
-                const Transform& guess,
-                const RegistrationParameters& config)
+TransformWithCovariance align(PointCloudMeasurement::Ptr source,
+                              PointCloudMeasurement::Ptr target,
+                              const TransformWithCovariance& guess,
+                              const RegistrationParameters& config)
 {
 	// Downsample the scans
 	PointCloud::Ptr filtered_source = source->getPointCloud();
@@ -236,7 +248,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			throw BadMeasurementType();
 		}
 		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->correctedPose);
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->correctedPose.getTransform());
 		*accu += *tempCloud;
 	}
 	return accu;
@@ -255,7 +267,7 @@ Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectL
 Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& source,
                                                    const Measurement::Ptr& target,
                                                    const std::string& label,
-                                                   const Transform& targetInSource, bool loop)
+                                                   const TransformWithCovariance& targetInSource, bool loop)
 {
 	// Cast to this sensors measurement type
 	PointCloudMeasurement::Ptr sourceCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(source);
@@ -266,7 +278,7 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 		throw BadMeasurementType();
 	}
 	
-	Transform guess = targetInSource;
+	TransformWithCovariance guess = targetInSource;
 
 	// For large loops, refine guess by a coarse ICP
 	if(loop)
@@ -275,13 +287,14 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 	}
 	
 	// Calculate precise alignement with fine ICP
-	Transform icp_result = align(sourceCloud, targetCloud, guess, mFineConfiguration);
+	TransformWithCovariance icp_result = align(sourceCloud, targetCloud, guess, mFineConfiguration);
 	
 	// Transform back to robot frame
-	Transform transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
-	Covariance<6> covariance = Covariance<6>::Identity() * mCovarianceScale;
+	TransformWithCovariance twc(TransformWithCovariance(source->getSensorPose(), Covariance<6>::Identity()) *
+	                            icp_result *
+	                            TransformWithCovariance(target->getInverseSensorPose(), Covariance<6>::Identity()));
 	
-	return Constraint::Ptr(new SE3Constraint(mName, label, transform, covariance.inverse()));
+	return Constraint::Ptr(new SE3Constraint(mName, label, twc));
 }
 
 PointCloud::Ptr PointCloudSensor::buildMap(const VertexObjectList& vertices) const

@@ -34,14 +34,14 @@ namespace slam3d
 	class Mapper
 	{
 	public:
-		Mapper(Graph* graph, Logger* log, const Transform& start = Transform::Identity());
+		Mapper(Graph* graph, Logger* log, const TransformWithCovariance& start = TransformWithCovariance::Identity());
 		virtual ~Mapper();
 
 		/**
 		 * @brief Set the start pose. Must be called before the first node is added.
 		 * @param start
 		 */
-		void setStartPose(const Transform& start);
+		void setStartPose(const TransformWithCovariance& start);
 
 		/**
 		 * @brief Access to the graph structure.
@@ -90,8 +90,7 @@ namespace slam3d
 		 */
 		virtual void addExternalMeasurement(Measurement::Ptr measurement,
 		                                    boost::uuids::uuid source_uuid,
-		                                    const Transform& transform,
-		                                    const Covariance<6>& information,
+		                                    const TransformWithCovariance& twc,
 		                                    const std::string& sensor);
 
 		/**
@@ -103,15 +102,14 @@ namespace slam3d
 		 */
 		void addExternalConstraint(boost::uuids::uuid source,
 		                           boost::uuids::uuid target,
-		                           const Transform& transform,
-		                           const Covariance<6>& information,
+		                           const TransformWithCovariance& twc,
 		                           const std::string& sensor);
 		/**
 		 * @brief Get the current pose of the robot within the generated map.
 		 * @details The pose is updated at least whenever a new node is added.
 		 * @return current robot pose in map coordinates
 		 */
-		virtual Transform getCurrentPose();
+		virtual TransformWithCovariance getCurrentPose();
 
 		/**
 		 * @brief Get the id of the last vertex that was locally added to the graph.
@@ -126,6 +124,6 @@ namespace slam3d
 		Logger* mLogger;
 		Graph* mGraph;
 		IdType mLastIndex;
-		Transform mStartPose;
+		TransformWithCovariance mStartPose;
 	};
 }

@@ -112,9 +112,9 @@ namespace slam3d
 						const Transform& tr, const Eigen::AlignedBox3d& bounding_box, const boost::uuids::uuid id = boost::uuids::nil_uuid())
 							: PointCloudMeasurement(cloud, r, s, tr, id/*, 0.*/), bounding_box(bounding_box) {}
 
-		virtual float estimatedDistance(Transform& transform) const
+		virtual float estimatedDistance(TransformWithCovariance& transform) const
 		{
-			return bounding_box.exteriorDistance(transform.translation());
+			return bounding_box.exteriorDistance(transform.getTransform().translation());
 		}
 	protected:
 		Eigen::AlignedBox3d bounding_box;
@@ -158,7 +158,7 @@ namespace slam3d
 		virtual Constraint::Ptr createConstraint(const Measurement::Ptr& source,
 		                                         const Measurement::Ptr& target,
 		                                         const std::string& label,
-		                                         const Transform& odometry,
+		                                         const TransformWithCovariance& odometry,
 		                                         bool loop);
 		
 		/**

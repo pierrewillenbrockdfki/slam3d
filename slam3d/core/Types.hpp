@@ -37,6 +37,7 @@
 #include <boost/format.hpp>
 
 #include <Eigen/Geometry>
+#include "TransformWithCovariance.hpp"
 
 #include <string>
 #include <vector>
@@ -84,7 +85,9 @@ namespace slam3d
 	 * @return the orthogonalized transform
 	 */
 	Transform orthogonalize(const Transform& t);
-	
+
+	TransformWithCovariance orthogonalize(const TransformWithCovariance& t);
+
 	/**
 	 * @class Indexer
 	 * @brief Constructor for continuous identifiers.
@@ -172,18 +175,16 @@ namespace slam3d
 	public:
 		typedef boost::shared_ptr<SE3Constraint> Ptr;
 		
-		SE3Constraint(const std::string& s, const std::string& l, const Transform& t, const Covariance<6>& i)
-		: Constraint(s, l), mRelativePose(t), mInformation(i) {}
+		SE3Constraint(const std::string& s, const std::string& l, const TransformWithCovariance& twc)
+		: Constraint(s, l), mRelativePose(twc) {}
 
 		ConstraintType getType() { return SE3; }
 		const char* getTypeName() { return "SE(3)"; }
 		
-		const Transform& getRelativePose() const { return mRelativePose; }
-		const Covariance<6>& getInformation() const { return mInformation; }
+		const TransformWithCovariance& getRelativePose() const { return mRelativePose; }
 		
 	protected:
-		Transform mRelativePose;
-		Covariance<6> mInformation;
+		TransformWithCovariance mRelativePose;
 		
 	};
 	
@@ -312,7 +313,7 @@ namespace slam3d
 		std::string typeName;
 		timeval timestamp;
 
-		Transform correctedPose;
+		TransformWithCovariance correctedPose;
 		boost::uuids::uuid measurementUuid;
 	};
 

@@ -136,7 +136,7 @@ namespace slam3d
 		 * @param id vertex to be changed
 		 * @param pose new corrected pose to be set
 		 */
-		void setCorrectedPose(IdType id, const Transform& pose);
+		void setCorrectedPose(IdType id, const TransformWithCovariance& pose);
 
 	protected:
 		/**
