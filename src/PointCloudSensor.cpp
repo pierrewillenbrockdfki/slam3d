@@ -119,9 +119,10 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	Transform icp_result = Transform(tf_matrix) * guess;
 
 	// Transform back to robot frame
-	TransformWithCovariance twc;
-	twc.transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
-	twc.covariance = Covariance::Identity();
+	Covariance cov;
+	cov << Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
+			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
+	TransformWithCovariance twc(source->getSensorPose() * icp_result * target->getInverseSensorPose(), cov);
 	return twc;
 }
 
@@ -144,7 +145,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			throw BadMeasurementType();
 		}
 		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), (it->corrected_pose * pcl->getSensorPose()));
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->corrected_pose.getTransform() * pcl->getSensorPose());
 		*accu += *tempCloud;
 	}
 	return accu;

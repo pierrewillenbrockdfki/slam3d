@@ -35,6 +35,7 @@ add_library(slam3d
 	src/BoostMapper.cpp
 	src/PointCloudSensor.cpp
 	src/G2oSolver.cpp
+	src/TransformWithCovariance.cpp
 )
 
 target_link_libraries(slam3d
