@@ -164,7 +164,7 @@ namespace slam3d
 		 * more often. (e.g. when odometry is available)
 		 * @return current robot pose in map coordinates
 		 */
-		Transform getCurrentPose();
+		TransformWithCovariance getCurrentPose();
 		
 		/**
 		 * @brief Write the current graph to a file (currently dot).
@@ -182,7 +182,7 @@ namespace slam3d
 		 * @return descriptor of the new vertex
 		 */
 		Vertex addVertex(Measurement::Ptr m,
-		                 const Transform &corrected);
+		                 const TransformWithCovariance &corrected);
 
 		/**
 		 * @brief Adds a new edge to the graph.
@@ -271,7 +271,7 @@ namespace slam3d
 		 * @param sensor
 		 */
 		Measurement::Ptr buildPatch(Vertex source, Sensor* sensor);
-		
+
 	private:
 		// The boost graph object
 		AdjacencyGraph mPoseGraph;

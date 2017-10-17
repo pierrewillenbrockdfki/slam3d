@@ -30,6 +30,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <Eigen/Geometry>
+#include "TransformWithCovariance.hpp"
 
 #include <string>
 #include <vector>
@@ -42,20 +43,6 @@ namespace slam3d
 	typedef Eigen::Matrix<ScalarType,3,1> Vector3;
 	typedef Eigen::Transform<ScalarType,3,Eigen::Isometry> Transform;
 	typedef Eigen::Matrix<ScalarType,6,6> Covariance;
-	
-	/**
-	 * @class TransformWithCovariance
-	 * @brief Transformation with corresponding covariance matrix.
-	 */
-	struct TransformWithCovariance
-	{
-		Transform transform;
-		Covariance covariance;
-
-		TransformWithCovariance() : transform(Transform::Identity()), covariance(Covariance::Zero()) {}
-		TransformWithCovariance(const Transform& t, const Covariance& cov) : transform(t), covariance(cov) {}
-		static TransformWithCovariance Identity() {return TransformWithCovariance();}
-	};
 	
 	/**
 	 * @class Indexer
@@ -130,7 +117,7 @@ namespace slam3d
 	{
 		IdType index;
 		std::string label;
-		Transform corrected_pose;
+		TransformWithCovariance corrected_pose;
 		Measurement::Ptr measurement;
 	};
 

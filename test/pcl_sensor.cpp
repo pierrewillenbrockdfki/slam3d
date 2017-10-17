@@ -78,16 +78,16 @@ BOOST_AUTO_TEST_CASE(icp)
 	BOOST_CHECK_THROW(pclSensor.calculateTransform(m1, m, guess), BadMeasurementType);
 	
 	TransformWithCovariance twc1 = pclSensor.calculateTransform(m1, m2, guess);
-	Transform pose2 = twc1.transform * pose1;
+	Transform pose2 = twc1.getTransform() * pose1;
 
 //	logger.message(DEBUG, (boost::format("Estimated translation:\n %1%") % twc.transform.translation()).str());
 //	logger.message(DEBUG, (boost::format("Estimated rotation:\n %1%") % twc.transform.rotation()).str());
 
 	TransformWithCovariance twc2 = pclSensor.calculateTransform(m2, m3, guess);
-	Transform pose3 = twc2.transform * pose2;
+	Transform pose3 = twc2.getTransform() * pose2;
 	
 	TransformWithCovariance twc3 = pclSensor.calculateTransform(m3, m4, guess);
-	Transform pose4 = twc3.transform * pose3;
+	Transform pose4 = twc3.getTransform() * pose3;
 	
 	logger.message(INFO, (boost::format("Pose1:\n %1%") % pose1.translation()).str());
 	logger.message(INFO, (boost::format("Pose2:\n %1%") % pose2.translation()).str());
