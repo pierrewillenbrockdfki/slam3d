@@ -38,7 +38,7 @@ ScanSensor::ScanSensor(const std::string& n, Logger* l)
 	mMaxNeighorLinks = 1;
 	mMinLoopLength = 10;
 	mLinkPrevious = true;
-	mLastTransform = Transform::Identity();
+	mLastTransform = TransformWithCovariance::Identity();
 	mLinkSensors.insert(n);
 	mOdometry = NULL;
 	mAddOdometryEdges = false;
@@ -62,13 +62,13 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m)
 	{
 		Constraint::Ptr c = createConstraint(source, m, "seq", mLastTransform, false);
 		SE3Constraint::Ptr se3 = boost::dynamic_pointer_cast<SE3Constraint>(c);
-		if(!se3 || checkMinDistance(mLastTransform = se3->getRelativePose()))
+		if(!se3 || checkMinDistance((mLastTransform = se3->getRelativePose()).getTransform()))
 		{
 			IdType newVertex = mMapper->addMeasurement(m);
 			if(se3)
 			{
 				mMapper->getGraph()->setCorrectedPose(newVertex, getCurrentPose());
-				mLastTransform = Transform::Identity();
+				mLastTransform = TransformWithCovariance::Identity();
 			}
 			mMapper->getGraph()->addConstraint(mLastVertex, newVertex, c);
 			mLastVertex = newVertex;
@@ -98,11 +98,11 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 {
 	if(mLastVertex == 0)
 	{
-		Transform currentPose = Transform::Identity();
+		TransformWithCovariance currentPose = TransformWithCovariance::Identity();
 		// Add real vertex and link it to root
 		if(mUseOdometryHeading)
 		{
-			currentPose.linear() = odom.linear();
+			currentPose.orientation = Eigen::Quaterniond(odom.linear());
 		}
 		mLastVertex = mMapper->addMeasurement(m);
 		mMapper->getGraph()->setCorrectedPose(mLastVertex, currentPose);
@@ -110,13 +110,13 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 		mLogger->message(INFO, "Added first node to the graph.");
 		if(mMapper->getGraph()->getVerticesFromSensor(mName).size() == 1)
 		{
-			SE3Constraint::Ptr se3(new SE3Constraint("none", "root-link", currentPose, Covariance<6>::Identity()));
+			SE3Constraint::Ptr se3(new SE3Constraint("none", "root-link", TransformWithCovariance(currentPose.getTransform(), 0.00001 * Covariance<6>::Identity())));
 			mMapper->getGraph()->addConstraint(0, mLastVertex, se3);
 		}
 		return true;
 	}
 	
-	mLastTransform = mLastOdometry.inverse() * odom;
+	mLastTransform = TransformWithCovariance(Transform(mLastOdometry.inverse() * odom), Covariance<6>::Identity());
 
 	// Now we have a node, that is not the first and has not been added yet
 	IdType newVertex = 0;
@@ -124,18 +124,18 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 	{
 		// Add the vertex to the pose graph
 		newVertex = mMapper->addMeasurement(m);
-		mMapper->getGraph()->setCorrectedPose(newVertex, mMapper->getGraph()->getVertex(mLastVertex).correctedPose * mLastTransform);
+		mMapper->getGraph()->setCorrectedPose(newVertex, getCurrentPose());
 
 		// Add an edge representing the odometry information
-		Covariance<6> odom_cov = mOdometry->calculateCovariance(mLastTransform);
-		SE3Constraint::Ptr se3(new SE3Constraint("Odometry", "odom", mLastTransform, odom_cov.inverse()));
+		Covariance<6> odom_cov = mOdometry->calculateCovariance(mLastTransform.getTransform());
+		SE3Constraint::Ptr se3(new SE3Constraint("Odometry", "odom", TransformWithCovariance(mLastTransform.getTransform(), odom_cov)));
 		mMapper->getGraph()->addConstraint(mLastVertex, newVertex, se3);
 	}
 
 	// Add measurement if sufficient movement is reported by the odometry
 	if(!newVertex)
 	{
-		if(!checkMinDistance(mLastTransform))
+		if(!checkMinDistance(mLastTransform.getTransform()))
 			return false;
 		newVertex = mMapper->addMeasurement(m);
 	}
@@ -162,18 +162,18 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 	}
 	mLastOdometry = odom;
 	mLastVertex = newVertex;
-	mLastTransform = Transform::Identity();
+	mLastTransform = TransformWithCovariance::Identity();
 	return true;
 }
 
 void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label)
 {
 	// We have no guess, so we use the current relative pose from the graph
-	Transform guess = mMapper->getGraph()->getTransform(source_id, target_id);
+	TransformWithCovariance guess = mMapper->getGraph()->getTransform(source_id, target_id);
 	link(source_id, target_id, label, guess);
 }
 
-void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label, const Transform& guess)
+void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label, const TransformWithCovariance& guess)
 {
 	// Add a placeholder before starting the computation
 	mMapper->getGraph()->addTentativeConstraint(source_id, target_id, mName, label);
@@ -206,7 +206,7 @@ void ScanSensor::linkToNeighbors(IdType vertex)
 
 	mMapper->getGraph()->buildNeighborIndex(mLinkSensors);
 	VertexObject obj = mMapper->getGraph()->getVertex(vertex);
-	VertexObjectList neighbors = mMapper->getGraph()->getNearbyVertices(obj.correctedPose, mNeighborRadius);
+	VertexObjectList neighbors = mMapper->getGraph()->getNearbyVertices(obj.correctedPose.getTransform(), mNeighborRadius);
 	
 	int count = 0;
 	for(auto i = neighbors.rbegin(); i != neighbors.rend() && count < mMaxNeighorLinks; i++)
@@ -261,7 +261,7 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 		mPatchSolver->clear();
 		for(VertexObjectList::iterator v = v_objects.begin(); v < v_objects.end(); v++)
 		{
-			mPatchSolver->addVertex(v->index, v->correctedPose);
+			mPatchSolver->addVertex(v->index, v->correctedPose.getTransform());
 		}
 		
 		EdgeObjectList e_objects = mMapper->getGraph()->getEdges(v_objects);
@@ -299,7 +299,7 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 			}
 		}
 	}
-	return createCombinedMeasurement(v_objects, mMapper->getGraph()->getVertex(source).correctedPose);
+	return createCombinedMeasurement(v_objects, mMapper->getGraph()->getVertex(source).correctedPose.getTransform());
 }
 
 void ScanSensor::setNeighborRadius(float r, unsigned l)
@@ -328,7 +328,7 @@ void ScanSensor::setPatchBuildingRange(unsigned r)
 	mPatchBuildingRange = r;
 }
 
-Transform ScanSensor::getCurrentPose() const
+TransformWithCovariance ScanSensor::getCurrentPose() const
 {
 	if(mLastVertex)
 		return mMapper->getGraph()->getVertex(mLastVertex).correctedPose * mLastTransform;

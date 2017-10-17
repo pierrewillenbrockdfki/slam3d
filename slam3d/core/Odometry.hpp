@@ -44,7 +44,7 @@ namespace slam3d
 		 * @return relative pose with covariance
 		 * @throw OdometryException
 		 */
-		virtual Transform getRelativePose(timeval last, timeval next) = 0;
+		virtual TransformWithCovariance getRelativePose(timeval last, timeval next) = 0;
 		
 		/**
 		 * @brief Calculates covariance from simple motion model

@@ -215,9 +215,9 @@ namespace slam3d
 		 * the solver, adds it to the index and then calls the method below to
 		 * actually add it to the graph.
 		 * @param m measurement
-		 * @param corrected initial pose for the new vertex
+		 * @param initial pose for the new vertex
 		 */
-		IdType addVertex(Measurement::Ptr m, const Transform &corrected);
+		IdType addVertex(Measurement::Ptr m, const TransformWithCovariance &corrected);
 
 		/**
 		 * @brief Add a placeholder constraint
@@ -257,7 +257,7 @@ namespace slam3d
 		 * @param id vertex to be changed
 		 * @param pose new corrected pose to be set
 		 */
-		virtual void setCorrectedPose(IdType id, const Transform& pose) = 0;
+		virtual void setCorrectedPose(IdType id, const TransformWithCovariance& pose) = 0;
 
 		/**
 		 * @brief Start the backend optimization process.
@@ -356,7 +356,7 @@ namespace slam3d
 		 * @param source
 		 * @param target
 		 */
-		const Transform getTransform(IdType source, IdType target) const;
+		TransformWithCovariance getTransform(IdType source, IdType target) const;
 
 		/**
 		 * @brief Get the edge between source and traget from the given sensor.

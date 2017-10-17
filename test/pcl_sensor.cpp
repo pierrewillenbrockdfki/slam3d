@@ -81,21 +81,21 @@ BOOST_AUTO_TEST_CASE(icp)
 
 	Transform pose1 = Transform::Identity();
 	
-	Transform guess(Eigen::Translation<double, 3>(0.5,0,0));
+	TransformWithCovariance guess(Transform(Eigen::Translation<double, 3>(0.5,0,0)), Covariance<6>::Identity());
 	Measurement::Ptr m(new TestMeasurement("Robot", "Sensor", slam3d::Transform::Identity()));
 	BOOST_CHECK_THROW(pclSensor.createConstraint(m1, m, "l", guess, false), BadMeasurementType);
 	
 	SE3Constraint::Ptr se3_1 = boost::static_pointer_cast<SE3Constraint>(pclSensor.createConstraint(m1, m2, "l", guess, false));
-	Transform pose2 = se3_1->getRelativePose() * pose1;
+	Transform pose2 = se3_1->getRelativePose().getTransform() * pose1;
 
 //	logger.message(DEBUG, (boost::format("Estimated translation:\n %1%") % twc.transform.translation()).str());
 //	logger.message(DEBUG, (boost::format("Estimated rotation:\n %1%") % twc.transform.rotation()).str());
 
 	SE3Constraint::Ptr se3_2 = boost::static_pointer_cast<SE3Constraint>(pclSensor.createConstraint(m2, m3, "l", guess, false));
-	Transform pose3 = se3_2->getRelativePose() * pose2;
+	Transform pose3 = se3_2->getRelativePose().getTransform() * pose2;
 	
 	SE3Constraint::Ptr se3_3 = boost::static_pointer_cast<SE3Constraint>(pclSensor.createConstraint(m3, m4, "l", guess, false));
-	Transform pose4 = se3_3->getRelativePose() * pose3;
+	Transform pose4 = se3_3->getRelativePose().getTransform() * pose3;
 	
 	logger.message(INFO, (boost::format("Pose1:\n %1%") % pose1.translation()).str());
 	logger.message(INFO, (boost::format("Pose2:\n %1%") % pose2.translation()).str());
@@ -104,19 +104,19 @@ BOOST_AUTO_TEST_CASE(icp)
 
 	// Now calculate difference between pose 2 and 4
 	logger.message(INFO, "Estimating 1 -> 3");
-	guess = pose3 * pose1.inverse();
+	guess = TransformWithCovariance(pose3 * pose1.inverse(), Covariance<6>::Identity());
 	pclSensor.createConstraint(m1, m3, "l", guess, false);
 	
 	logger.message(INFO, "Estimating 2 -> 3");
-	guess = pose3 * pose2.inverse();
+	guess = TransformWithCovariance(pose3 * pose2.inverse(), Covariance<6>::Identity());
 	pclSensor.createConstraint(m2, m3, "l", guess, false);
 	
 	logger.message(INFO, "Estimating 1 -> 4");
-	guess = pose4 * pose1.inverse();
+	guess = TransformWithCovariance(pose4 * pose1.inverse(), Covariance<6>::Identity());
 	pclSensor.createConstraint(m1, m4, "l", guess, false);
 	
 	logger.message(INFO, "Estimating 2 -> 4");
-	guess = pose4 * pose2.inverse();
+	guess = TransformWithCovariance(pose4 * pose2.inverse(), Covariance<6>::Identity());
 	pclSensor.createConstraint(m2, m4, "l", guess, false);
 
 
@@ -128,10 +128,10 @@ BOOST_AUTO_TEST_CASE(icp)
 
 	logger.message(INFO, "Test translation without estimation");
 	PointCloudMeasurement::Ptr m1_tx(new PointCloudMeasurement(translated_cloud1, "r1", "pcl_sensor", sensor_pose));
-	pclSensor.createConstraint(m1, m1_tx, "l", Transform::Identity(), false);
+	pclSensor.createConstraint(m1, m1_tx, "l", TransformWithCovariance::Identity(), false);
 	
 	logger.message(INFO, "Test translation with estimation");
-	pclSensor.createConstraint(m1, m1_tx, "l", tx, false);
+	pclSensor.createConstraint(m1, m1_tx, "l", TransformWithCovariance(tx, Covariance<6>::Identity()), false);
 
 	// test rotation
 	Transform rx(Eigen::AngleAxisd(0.1, Eigen::Vector3d(1, 0, 0)));
@@ -141,8 +141,8 @@ BOOST_AUTO_TEST_CASE(icp)
 	
 	logger.message(INFO, "Test rotarion without estimation");
 	PointCloudMeasurement::Ptr m1_rx(new PointCloudMeasurement(rotated_cloud1, "r1", "pcl_sensor", sensor_pose));
-	pclSensor.createConstraint(m1, m1_rx, "l", Transform::Identity(), false);
+	pclSensor.createConstraint(m1, m1_rx, "l", TransformWithCovariance::Identity(), false);
 	
 	logger.message(INFO, "Test rotation with estimation");
-	pclSensor.createConstraint(m1, m1_rx, "l", rx, false);
+	pclSensor.createConstraint(m1, m1_rx, "l", TransformWithCovariance(rx, Covariance<6>::Identity()), false);
 }

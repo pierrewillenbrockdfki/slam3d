@@ -5,6 +5,7 @@ add_library(core SHARED
 	ScanSensor.cpp
 	Types.cpp
 	MeasurementStorage.cpp
+	TransformWithCovariance.cpp
 )
 
 target_include_directories(core

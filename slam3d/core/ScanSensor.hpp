@@ -123,7 +123,7 @@ namespace slam3d
 		virtual Constraint::Ptr createConstraint(const Measurement::Ptr& source,
 		                                         const Measurement::Ptr& target,
 		                                         const std::string& label,
-		                                         const Transform& odometry,
+		                                         const TransformWithCovariance& odometry,
 		                                         bool loop) = 0;
 
 		/**
@@ -139,7 +139,7 @@ namespace slam3d
 		 * @param target_id
 		 * @param guess
 		 */
-		virtual void link(IdType source_id, IdType target_id, const std::string& label, const Transform& guess);
+		virtual void link(IdType source_id, IdType target_id, const std::string& label, const TransformWithCovariance& guess);
 
 
 		/**
@@ -157,7 +157,7 @@ namespace slam3d
 		/**
 		 * @brief Returns the current pose from sequential scan matching.
 		 */
-		Transform getCurrentPose() const;
+		TransformWithCovariance getCurrentPose() const;
 
 		/**
 		 * @brief Sets an odometry module to provide relative poses
@@ -188,7 +188,7 @@ namespace slam3d
 		bool mLinkPrevious;
 
 		Transform mLastOdometry;
-		Transform mLastTransform;
+		TransformWithCovariance mLastTransform;
 
 		Odometry* mOdometry;
 		bool mAddOdometryEdges;

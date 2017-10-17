@@ -110,9 +110,9 @@ void G2oSolver::addEdgeSE3(IdType source, IdType target, SE3Constraint::Ptr se3)
 	}
 	
 	// Set the measurement (odometry distance between vertices)
-	constraint->setMeasurement(se3->getRelativePose().cast<double>()); // slam3d::Transform  aka Eigen::Isometry3d
-	constraint->setInformation(se3->getInformation().cast<double>());  // slam3d::Covariance<6> aka Eigen::Matrix<double,6,6>
-	constraint->setRobustKernel(mInt->robustKernel);
+	const TransformWithCovariance& twc = se3->getRelativePose();
+	constraint->setMeasurement(twc.getTransform().cast<double>());            // slam3d::Transform  aka Eigen::Isometry3d
+	constraint->setInformation(twc.getCovariance().inverse().cast<double>()); // slam3d::Covariance<6> aka Eigen::Matrix<double,6,6>
 	if(mInt->robustKernel)
 		constraint->setRobustKernel(mInt->robustKernel);
 
@@ -215,12 +215,34 @@ bool G2oSolver::compute(unsigned iterations)
 
 	// Write the result so it can be used by the mapper
 	g2o::SparseOptimizer::VertexContainer vertices = mInt->optimizer.activeVertices();
+
+	// Compute marginals for all unfixed verticies
+	std::vector<std::pair<int,int>> indices;
+	for (g2o::SparseOptimizer::VertexContainer::const_iterator n = vertices.begin(); n < vertices.end(); n++)
+	{
+		if((*n)->hessianIndex() >= 0)
+			indices.push_back(std::make_pair((*n)->hessianIndex(), (*n)->hessianIndex()));
+	}
+	g2o::SparseBlockMatrix<g2o::MatrixX> spinv;
+	mInt->optimizer.computeMarginals(spinv, indices);
+
+	// extract relaxed poses with uncertainty
 	for (g2o::SparseOptimizer::VertexContainer::const_iterator n = vertices.begin(); n < vertices.end(); n++)
 	{
 		g2o::VertexSE3* vertex = dynamic_cast<g2o::VertexSE3*>(*n);
 		assert(vertex);
-		Transform iso = Transform(vertex->estimate());
-		mCorrections.push_back(IdPose((*n)->id(), iso));
+		TransformWithCovariance iso = TransformWithCovariance(vertex->estimate(), Covariance<6>::Zero());
+		if(vertex->hessianIndex() >= 0)
+		{
+			Eigen::MatrixXd* cov = spinv.block(vertex->hessianIndex(), vertex->hessianIndex());
+			assert(cov);
+			// represent uncertainty in vertex frame
+			Eigen::Matrix<double,6,6> R;
+			R << iso.getOrientation().matrix(), Eigen::Matrix3d::Zero(),
+					Eigen::Matrix3d::Zero(), iso.getOrientation().matrix();
+			iso.setCovariance(R * *cov * R.transpose());
+		}
+		mCorrections.push_back(IdPose(vertex->id(), iso));
 	}
 	return true;
 }

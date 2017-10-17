@@ -15,12 +15,12 @@ BOOST_AUTO_TEST_CASE(optimization)
 	
 	slam3d::Transform pose(Eigen::Translation<double, 3>(0,0,0));
 
-	slam3d::Transform tf_1_2(slam3d::Transform(Eigen::Translation<double, 3>(1,0,0)));
-	slam3d::SE3Constraint::Ptr cse3_1_2(new slam3d::SE3Constraint("test", "test", tf_1_2, slam3d::Covariance<6>::Identity()));
-	slam3d::Transform tf_2_3(slam3d::Transform(Eigen::Translation<double, 3>(0,1,0)));
-	slam3d::SE3Constraint::Ptr cse3_2_3(new slam3d::SE3Constraint("test", "test", tf_2_3, slam3d::Covariance<6>::Identity()));
-	slam3d::Transform tf_3_1(slam3d::Transform(Eigen::Translation<double, 3>(-0.8, -0.7, 0.1)));
-	slam3d::SE3Constraint::Ptr cse3_3_1(new slam3d::SE3Constraint("test", "test", tf_3_1, slam3d::Covariance<6>::Identity()));
+	slam3d::TransformWithCovariance twc_1_2(slam3d::Transform(Eigen::Translation<double, 3>(1,0,0)), slam3d::Covariance<6>::Identity());
+	slam3d::SE3Constraint::Ptr cse3_1_2(new slam3d::SE3Constraint("test", "test", twc_1_2));
+	slam3d::TransformWithCovariance twc_2_3(slam3d::Transform(Eigen::Translation<double, 3>(0,1,0)), slam3d::Covariance<6>::Identity());
+	slam3d::SE3Constraint::Ptr cse3_2_3(new slam3d::SE3Constraint("test", "test", twc_2_3));
+	slam3d::TransformWithCovariance twc_3_1(slam3d::Transform(Eigen::Translation<double, 3>(-0.8, -0.7, 0.1)), slam3d::Covariance<6>::Identity());
+	slam3d::SE3Constraint::Ptr cse3_3_1(new slam3d::SE3Constraint("test", "test", twc_3_1));
 	slam3d::Covariance<6> cov = slam3d::Covariance<6>::Identity();
 	
 	solver->addVertex(1, pose);
@@ -42,8 +42,8 @@ BOOST_AUTO_TEST_CASE(optimization)
 	BOOST_CHECK_EQUAL(corr.size(), 3);
 
 	solver->addVertex(4, pose);
-	slam3d::Transform tf_3_4(slam3d::Transform(Eigen::Translation<double, 3>(0, 1, 0)));
-	slam3d::SE3Constraint::Ptr cse3_3_4(new slam3d::SE3Constraint("test", "test", tf_3_4, slam3d::Covariance<6>::Identity()));
+	slam3d::TransformWithCovariance twc_3_4(slam3d::Transform(Eigen::Translation<double, 3>(0, 1, 0)), slam3d::Covariance<6>::Identity());
+	slam3d::SE3Constraint::Ptr cse3_3_4(new slam3d::SE3Constraint("test", "test", twc_3_4));
 	solver->addEdgeSE3(3,4,cse3_3_4);
 
 	BOOST_CHECK(solver->compute());
