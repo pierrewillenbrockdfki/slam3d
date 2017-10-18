@@ -26,6 +26,7 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger)
 	mOptimizer.addPostIterationAction(terminateAction);
 
 	mRobustKernel = new g2o::RobustKernelDCS();
+	mRobustKernel->setDelta(1.0);
 	
 	mInitialized = false;
 }
@@ -33,6 +34,7 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger)
 G2oSolver::~G2oSolver()
 {
 	clear();
+	delete mRobustKernel;
 }
 
 void G2oSolver::addNode(unsigned id, Transform pose)
@@ -176,7 +178,6 @@ void G2oSolver::clear()
 {
 	mOptimizer.clear();
 	mInitialized = false;
-	delete mRobustKernel;
 }
 
 void G2oSolver::saveGraph(std::string filename)
@@ -188,4 +189,9 @@ void G2oSolver::saveGraph(std::string filename)
 	{
 		mLogger->message(ERROR, (boost::format("Could not save %1%.") % filename).str());
 	}
+}
+
+void G2oSolver::setDCSEpsilon(double epsilon)
+{
+	mRobustKernel->setDelta(epsilon);
 }
