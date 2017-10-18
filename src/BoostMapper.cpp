@@ -205,7 +205,7 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		Vertex root = mIndexMap.at(0);
 		if(mUseOdometryHeading)
 		{
-			mCurrentPose = TransformWithCovariance(Transform(odometry.linear()));
+			mCurrentPose.orientation = Eigen::Quaterniond(odometry.linear());
 		}
 		mLastVertex = addVertex(m, mCurrentPose);
 		mLastOdometricPose = odometry;
