@@ -89,6 +89,22 @@ namespace slam3d
 		PointCloud::Ptr mPointCloud;
 	};
 
+	class AlignedPointCloud : public PointCloudMeasurement
+	{
+	public:
+		AlignedPointCloud(const PointCloud::Ptr &cloud,
+						const std::string& r, const std::string& s,
+						const Transform& tr, const Eigen::AlignedBox3d& bounding_box, const boost::uuids::uuid id = boost::uuids::nil_uuid())
+							: PointCloudMeasurement(cloud, r, s, tr, id, 0.), bounding_box(bounding_box) {}
+
+		virtual float estimatedDistance(TransformWithCovariance& transform) const
+		{
+			return bounding_box.exteriorDistance(transform.translation);
+		}
+	protected:
+		Eigen::AlignedBox3d bounding_box;
+	};
+
 	/**
 	 * @class PointCloudSensor
 	 * @brief Plugin for the mapper that manages point cloud measurements.
