@@ -146,6 +146,10 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 	{
 		guess = align(sourceCloud, targetCloud, guess, mCoarseConfiguration);
 	}
+
+	// this allows to skip the coarse step
+	if(config.max_correspondence_distance <= 0.)
+		return TransformWithCovariance(odometry);
 	
 	// Calculate precise alignement with fine ICP
 	Transform icp_result = align(sourceCloud, targetCloud, guess, mFineConfiguration);
@@ -170,8 +174,8 @@ Transform PointCloudSensor::align(PointCloudMeasurement::Ptr source,
 	PointCloud::Ptr filtered_target = target->getPointCloud();
 	if(config.point_cloud_density > 0)
 	{
-		PointCloud::Ptr filtered_source = downsample(source->getPointCloud(), config.point_cloud_density);
-		PointCloud::Ptr filtered_target = downsample(target->getPointCloud(), config.point_cloud_density);
+		filtered_source = downsample(source->getPointCloud(), config.point_cloud_density);
+		filtered_target = downsample(target->getPointCloud(), config.point_cloud_density);
 	}
 	
 	// Make sure that there are enough points left (ICP will crash if not)
