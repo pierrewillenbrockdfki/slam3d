@@ -88,6 +88,14 @@ namespace slam3d
 		 * @throw BadMeasurementType
 		 */
 		virtual Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, Transform pose) const = 0;
+
+		virtual float computeDistance(Measurement::Ptr source, const TransformWithCovariance& source_pose,
+									  Measurement::Ptr target, const TransformWithCovariance& target_pose) const
+		{
+			TransformWithCovariance target_in_source = target_pose.preCompositionInv(source_pose);
+			TransformWithCovariance source_in_target = source_pose.preCompositionInv(target_pose);
+			return std::min(source->estimatedDistance(target_in_source), target->estimatedDistance(source_in_target));
+		}
 		
 	protected:
 		std::string mName;

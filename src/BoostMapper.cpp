@@ -18,7 +18,7 @@
 using namespace slam3d;
 
 BoostMapper::BoostMapper(Logger* log)
- : GraphMapper(log), mNeighborIndex(flann::KDTreeSingleIndexParams())
+ : GraphMapper(log)
 {
 	// Add root node to the graph
 	Measurement::Ptr origin(new MapOrigin());
@@ -214,8 +214,6 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		{
 			addEdge(root, mLastVertex, mCurrentPose.getTransform(), root_cov, "none", "root-link");
 		}
-		buildNeighborIndex(sensor->getName());
-		linkToNeighbors(mLastVertex, sensor, mMaxNeighorLinks);
 		mCurrentPose = TransformWithCovariance::Identity();
 		return true;
 	}
@@ -292,10 +290,6 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		addEdgePrioir(newVertex, Eigen::Quaterniond(odometry.rotation()), odom_cov.block(3,3,2,2), "Gravity", "gravity");
 	}
 
-	// Add edges to other measurements nearby
-	buildNeighborIndex(sensor->getName());
-	linkToNeighbors(newVertex, sensor, mMaxNeighorLinks);
-
 	// Overall last vertex
 	mLastVertex = newVertex;
 	mLastOdometricPose = odometry;
@@ -318,6 +312,7 @@ Vertex BoostMapper::addVertex(Measurement::Ptr m, const TransformWithCovariance 
 	// Add it to the indexes, so we can find it by its id and uuid
 	mIndexMap.insert(IndexMap::value_type(id, newVertex));
 	mVertexIndex.insert(UuidMap::value_type(m->getUniqueId(), newVertex));
+	collectEdgeCandidates(newVertex);
 	
 	// Add it to the SLAM-Backend for incremental optimization
 	if(mSolver)
@@ -457,47 +452,6 @@ void BoostMapper::addExternalConstraint(boost::uuids::uuid s, boost::uuids::uuid
 		addEdge(source, target, tf, cov, sensor, "ext");
 	}
 }
-										   
-void BoostMapper::linkToNeighbors(Vertex vertex, Sensor* sensor, int max_links)
-{
-	// Get all edges to/from this node
-	std::set<Vertex> previously_matched_vertices;
-	previously_matched_vertices.insert(vertex);
-	
-	OutEdgeIterator out_it, out_end;
-	boost::tie(out_it, out_end) = boost::out_edges(vertex, mPoseGraph);
-	for(; out_it != out_end; ++out_it)
-	{
-		if(mPoseGraph[*out_it].sensor == sensor->getName())
-		{
-			previously_matched_vertices.insert(boost::target(*out_it, mPoseGraph));
-		}
-	}
-	
-	std::vector<Vertex> neighbors = getNearbyVertices(mPoseGraph[vertex].corrected_pose.getTransform(), mNeighborRadius);
-	
-	int count = 0;
-	for(std::vector<Vertex>::iterator it = neighbors.begin(); it != neighbors.end() && count < max_links; ++it)
-	{
-		if(previously_matched_vertices.find(*it) != previously_matched_vertices.end())
-			continue;
-
-		try
-		{
-			float dist = calculateGraphDistance(*it, vertex);
-			mLogger->message(DEBUG, (boost::format("Distance(%2%,%3%) in Graph is: %1%") % dist % mPoseGraph[*it].index % mPoseGraph[vertex].index).str());
-			if(dist < mPatchBuildingRange * 2)
-				continue;
-			count++;
-			link(*it, vertex, sensor);
-			optimize();
-		}catch(NoMatch &e)
-		{
-			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % mPoseGraph[*it].index % mPoseGraph[vertex].index % e.what()).str());
-			continue;
-		}
-	}
-}
 
 VertexObjectList BoostMapper::getVertexObjectsFromSensor(const std::string& sensor) const
 {
@@ -566,6 +520,80 @@ void BoostMapper::writeGraphToFile(const std::string& name)
 			boost::default_writer(),
 			boost::get(&VertexObject::index, mPoseGraph));
 	ofs.close();
+}
+
+void BoostMapper::collectEdgeCandidates(Vertex vertex)
+{
+	VertexObject v = mPoseGraph[vertex];
+
+	OutEdgeIterator out_it, out_end;
+	boost::tie(out_it, out_end) = boost::out_edges(vertex, mPoseGraph);
+	std::set<Vertex> linked_vertices;
+	linked_vertices.insert(vertex);
+	for(;out_it != out_end; ++out_it)
+	{
+		linked_vertices.insert(boost::target(*out_it, mPoseGraph));
+	}
+
+	std::multiset<LinkCandidate> new_candidates;
+	for(SensorList::iterator sensor_it = mSensors.begin(); sensor_it != mSensors.end(); ++sensor_it)
+	{
+		VertexList vertices = getVerticesFromSensor(sensor_it->first);
+		int numOfVertices = vertices.size();
+
+		for(VertexList::iterator vertex_it = vertices.begin(); vertex_it < vertices.end(); ++vertex_it)
+		{
+			if(linked_vertices.find(*vertex_it) != linked_vertices.end())
+				continue;
+
+			float distance = sensor_it->second->computeDistance(v.measurement, v.corrected_pose,
+																mPoseGraph[*vertex_it].measurement,
+																mPoseGraph[*vertex_it].corrected_pose);
+			if(distance <= mNeighborRadius)
+			{
+				LinkCandidate candidate;
+				candidate.sensor = sensor_it->second;
+				candidate.source = vertex;
+				candidate.target = *vertex_it;
+				candidate.priority = -1. * distance;
+				new_candidates.insert(candidate);
+			}
+		}
+	}
+
+	// add only the best candidates to the list
+	unsigned num_new_candidates = 0;
+	for(std::multiset<LinkCandidate>::iterator candidate = new_candidates.begin(); candidate != new_candidates.end(); candidate++, num_new_candidates++)
+	{
+		if(num_new_candidates >= mMaxNeighorLinks)
+			break;
+
+		candidates.insert(*candidate);
+	}
+}
+
+unsigned BoostMapper::linkCandidates(unsigned int num)
+{
+	unsigned linked = 0;
+	unsigned link_attempts = 0;
+	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
+	while(link_attempts < num && candidate != candidates.end())
+	{
+		try
+		{
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % candidate->priority).str());
+			link(candidate->source, candidate->target, candidate->sensor);
+			linked++;
+		}
+		catch(NoMatch &e)
+		{
+			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % candidate->source % candidate->target % e.what()).str());
+		}
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
+	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
+	return linked;
 }
 
 // ================================================================
