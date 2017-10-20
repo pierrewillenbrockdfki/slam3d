@@ -77,8 +77,7 @@ namespace slam3d
 		                        boost::uuids::uuid source_uuid,
 		                        const Transform& tf,
 		                        const Covariance& cov,
-		                        const std::string& sensor,
-                                        bool apriori_map = false);
+		                        const std::string& sensor);
 
 		/**
 		 * @brief Add a constraint from another robot between two measurements.
@@ -281,8 +280,6 @@ namespace slam3d
 		
 		// Some special vertices
 		Vertex mLastVertex;
-
-                int apriori_map_id;
 	};
 }
 
