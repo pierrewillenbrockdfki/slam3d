@@ -365,6 +365,8 @@ namespace slam3d
 		 */
 		virtual EdgeObjectList getEdgeObjectsFromSensor(const std::string& sensor) const = 0;
 
+		virtual unsigned linkCandidates(unsigned num = 1) = 0;
+
 	protected:
 		static Transform orthogonalize(const Transform& t);
 		static TransformWithCovariance orthogonalize(const TransformWithCovariance& t);
