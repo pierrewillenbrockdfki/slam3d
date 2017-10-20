@@ -5,7 +5,6 @@
 
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graphviz.hpp>
-#include <flann/flann.hpp>
 
 namespace slam3d
 {
@@ -33,7 +32,6 @@ namespace slam3d
 	typedef std::vector<Edge> EdgeList;
 
 	// Index types
-	typedef flann::Index< flann::L2<float> > NeighborIndex;
 	typedef std::map<IdType, Vertex> IndexMap;
 	typedef std::map<boost::uuids::uuid, Vertex> UuidMap;
 	
@@ -43,6 +41,19 @@ namespace slam3d
 	 */
 	class BoostMapper : public GraphMapper
 	{
+		struct LinkCandidate
+		{
+			Sensor* sensor;
+			Vertex source;
+			Vertex target;
+			float priority;
+
+			bool operator<(const LinkCandidate& other) const
+			{
+				return priority > other.priority;
+			}
+		};
+
 	public:
 		BoostMapper(Logger* log);
 		~BoostMapper();
@@ -93,7 +104,7 @@ namespace slam3d
 		                           const Transform& relative_pose,
 		                           const Covariance& covariance,
 		                           const std::string& sensor);
-										   
+
 		/**
 		 * @brief Get the last vertex, that was locally added to the graph.
 		 * @details This will not return external vertices from other robots.
@@ -167,7 +178,11 @@ namespace slam3d
 		 */
 		void writeGraphToFile(const std::string &name);
 
+		unsigned linkCandidates(unsigned num = 1);
+
 	private:
+
+		void collectEdgeCandidates(Vertex new_vertex);
 	
 		/**
 		 * @brief Adds a new vertex to the graph.
@@ -204,14 +219,6 @@ namespace slam3d
 		 * @throw everything Sensor::calculateTransform can throw
 		 */
 		TransformWithCovariance link(Vertex source, Vertex target, Sensor* sensor);
-
-		/**
-		 * @brief Link the given vertex to a nearby vertices using the given sensor.
-		 * @param vertex the vertex to link against
-		 * @param sensor the sensor to use for linking
-		 * @param max_links maximum amount of created links
-		 */
-		void linkToNeighbors(Vertex vertex, Sensor* sensor, int max_links);
 		
 		/**
 		 * @brief Gets a list with all vertices from a given sensor.
@@ -226,24 +233,6 @@ namespace slam3d
 		 * @return list of all edges from given sensor
 		 */
 		EdgeList getEdgesFromSensor(const std::string& sensor);
-		
-		/**
-		 * @brief Create the index for nearest neighbor search of nodes.
-		 * @param sensor index nodes of this sensor
-		 */
-		void buildNeighborIndex(const std::string& sensor);
-		
-		/**
-		 * @brief Search for nodes in the graph near the given pose.
-		 * @details This does not refer to a NN-Search in the graph, but to search for
-		 * spatially near poses according to their current corrected pose.
-		 * If new nodes have been added, the index has to be created with
-		 * a call to buildNeighborIndex.
-		 * @param tf The pose where to search for nodes
-		 * @param radius The radius within nodes should be returned
-		 * @return list of spatially near vertices
-		 */
-		VertexList getNearbyVertices(const Transform &tf, float radius);
 		
 		/**
 		 * @brief Serch for nodes by using breadth-first-search
@@ -267,19 +256,14 @@ namespace slam3d
 		
 		// Index to map a vertex' id to its descriptor
 		IndexMap mIndexMap;
-		
-		// Index to use nearest neighbor search
-		// Whenever this index is created, we have to enumerate all vertices from 0 to n-1.
-		// This mapping is kept in a separate map to later apply the result to the graph.
-		flann::SearchParams mSearchParams;
-		NeighborIndex mNeighborIndex;
-		IndexMap mNeighborMap;
 
 		// Index to find Vertices by their unique id
 		UuidMap mVertexIndex;
 		
 		// Some special vertices
 		Vertex mLastVertex;
+
+		std::multiset<LinkCandidate> candidates;
 	};
 }
 

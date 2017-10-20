@@ -37,13 +37,15 @@ namespace slam3d
 		 */
 		PointCloudMeasurement(const PointCloud::Ptr &cloud,
 		                      const std::string& r, const std::string& s,
-		                      const Transform& tr, const boost::uuids::uuid id = boost::uuids::nil_uuid())
+		                      const Transform& tr, const boost::uuids::uuid id = boost::uuids::nil_uuid(),
+							  float radius = 0.)
 		{
 			mPointCloud = cloud;
 			mRobotName = r;
 			mSensorName = s;
 			mSensorPose = tr;
 			mInverseSensorPose = tr.inverse();
+			coverage_radius = radius;
 			if(id.is_nil())
 				mUniqueId = boost::uuids::random_generator()();
 			else
@@ -53,15 +55,23 @@ namespace slam3d
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;
 			mStamp.tv_usec = cloud->header.stamp % 1000000;
 		}
-		
+
 		/**
 		 * @brief Gets the point cloud contained within this measurement.
 		 * @return Constant shared pointer to the point cloud
 		 */
 		const PointCloud::Ptr getPointCloud() const {return mPointCloud;}
+
+		virtual float estimatedDistance(TransformWithCovariance& transform) const
+		{
+			double euclidean_distance = transform.translation.norm();
+			double mahalanobis_distance = sqrt(transform.translation.transpose() * transform.cov.block(0,0,3,3).inverse() * transform.translation);
+			return std::min(euclidean_distance, mahalanobis_distance) - coverage_radius;
+		}
 		
 	protected:
 		PointCloud::Ptr mPointCloud;
+		float coverage_radius;
 	};
 
 	/**
