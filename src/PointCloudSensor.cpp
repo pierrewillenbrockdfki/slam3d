@@ -98,10 +98,19 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	{
 		config = mFineConfiguration;
 	}
+
+	// this allows to skip the coarse step
+	if(config.max_correspondence_distance <= 0.)
+		return TransformWithCovariance(odometry);
 	
 	// Downsample the scans
-	PointCloud::Ptr filtered_source = downsample(sourceCloud->getPointCloud(), config.point_cloud_density);
-	PointCloud::Ptr filtered_target = downsample(targetCloud->getPointCloud(), config.point_cloud_density);
+	PointCloud::Ptr filtered_source = sourceCloud->getPointCloud();
+	PointCloud::Ptr filtered_target = targetCloud->getPointCloud();
+	if(config.point_cloud_density > 0.)
+	{
+		filtered_source = downsample(sourceCloud->getPointCloud(), config.point_cloud_density);
+		filtered_target = downsample(targetCloud->getPointCloud(), config.point_cloud_density);
+	}
 	
 	// Make sure that there are enough points left (ICP will crash if not)
 	if(filtered_target->size() < config.correspondence_randomness || filtered_source->size() < config.correspondence_randomness)
