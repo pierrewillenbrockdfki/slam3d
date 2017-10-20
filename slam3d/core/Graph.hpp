@@ -77,14 +77,11 @@ laser->addMeasurement(m);
 #include <slam3d/core/Solver.hpp>
 #include <slam3d/core/MeasurementStorage.hpp>
 
-#include <flann/flann.hpp>
 #include <map>
 #include <set>
 
 namespace slam3d
 {
-	typedef flann::Index< flann::L2<float> > NeighborIndex;
-	
 	/**
 	 * @class InvalidVertex
 	 * @brief Exception thrown when a vertex ID does not exist in the graph.
@@ -298,24 +295,6 @@ namespace slam3d
 		virtual void writeGraphToFile(const std::string &name);
 
 		/**
-		 * @brief Create the index for nearest neighbor search of nodes.
-		 * @param sensors index nodes of these sensors
-		 */
-		void buildNeighborIndex(const std::set<std::string>& sensors);
-
-		/**
-		 * @brief Search for nodes in the graph near the given pose.
-		 * @details This does not refer to a NN-Search in the graph, but to search for
-		 * spatially near poses according to their current corrected pose.
-		 * If new nodes have been added, the index has to be created with
-		 * a call to buildNeighborIndex.
-		 * @param tf The pose where to search for nodes
-		 * @param radius The radius within nodes should be returned
-		 * @return list of spatially near vertices
-		 */
-		const VertexObjectList getNearbyVertices(const Transform &tf, float radius) const;
-
-		/**
 		 * @brief Gets the index of the vertex with the given Measurement
 		 * @param id uuid of a measurement
 		 */
@@ -480,12 +459,6 @@ namespace slam3d
 		typedef std::map<boost::uuids::uuid, IdType> UuidIndex;
 		UuidIndex mUuidIndex;
 
-		// Index to use nearest neighbor search
-		// Whenever this index is created, we have to enumerate all vertices from 0 to n-1.
-		// This mapping is kept in a separate map to later apply the result to the graph.
-		flann::SearchParams mSearchParams;
-		NeighborIndex mNeighborIndex;
-		std::map<IdType, IdType> mNeighborMap; // vertex-id --> neighbor-id
 
 		// Parameters
 		bool mFixNext;

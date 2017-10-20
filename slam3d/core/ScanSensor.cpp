@@ -171,6 +171,9 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 			mLogger->message(WARNING, (boost::format("Could not link Measurement to previous: %1%") % e.what()).str());
 		}
 	}
+
+	collectEdgeCandidates(newVertex);
+
 	mLastOdometry = odom;
 	mLastVertex = newVertex;
 	mLastTransform = TransformWithCovariance::Identity();
@@ -210,52 +213,6 @@ void ScanSensor::link(IdType source_id, IdType target_id, const std::string& lab
 	
 }
 
-void ScanSensor::linkToNeighbors(IdType vertex)
-{
-	if(mMaxNeighorLinks == 0)
-		return;
-
-	mMapper->getGraph()->buildNeighborIndex(mLinkSensors);
-	VertexObject obj = mMapper->getGraph()->getVertex(vertex);
-	VertexObjectList neighbors = mMapper->getGraph()->getNearbyVertices(obj.correctedPose.getTransform(), mNeighborRadius);
-	
-	int count = 0;
-	for(auto i = neighbors.rbegin(); i != neighbors.rend() && count < mMaxNeighorLinks; i++)
-	{
-		IdType index = i->index;
-		if(index == vertex) continue;
-		try
-		{
-			mMapper->getGraph()->getEdge(vertex, index, mName);
-			continue;
-		}
-		catch(InvalidEdge &e){}
-		catch(InvalidVertex &e)
-		{
-			mLogger->message(ERROR, e.what());
-			return;
-		}
-
-		float dist = mMapper->getGraph()->calculateGraphDistance(index, vertex);
-		mLogger->message(DEBUG, (boost::format("Distance(%2%,%3%) in Graph is: %1%") % dist % index % vertex).str());
-		if(dist <= mPatchBuildingRange * 2 || dist < mMinLoopLength)
-			continue;
-		count++;
-		link(index, vertex, "icp");
-	}
-}
-
-void ScanSensor::linkLastToNeighbors(bool mt)
-{
-	if(mMaxNeighorLinks < 1)
-		return;
-
-	if(mt)
-		boost::thread linkThread(&ScanSensor::linkToNeighbors, this, mLastVertex);
-	else
-		linkToNeighbors(mLastVertex);
-}
-
 Measurement::Ptr ScanSensor::buildPatch(IdType source)
 {
 	if(mPatchBuildingRange == 0)
@@ -265,7 +222,7 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 
 	VertexObjectList v_objects = mMapper->getGraph()->getVerticesInRange(source, mPatchBuildingRange);
 	mLogger->message(DEBUG, (boost::format("Building pointcloud patch from %1% nodes.") % v_objects.size()).str());
-	
+
 	if(mPatchSolver)
 	{
 		std::lock_guard<std::mutex> guard(mPatchSolverMutex);
@@ -274,7 +231,7 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 		{
 			mPatchSolver->addVertex(v->index, v->correctedPose.getTransform());
 		}
-		
+
 		EdgeObjectList e_objects = mMapper->getGraph()->getEdges(v_objects);
 		for(EdgeObjectList::iterator e = e_objects.begin(); e < e_objects.end(); e++)
 		{
@@ -288,7 +245,7 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 				mLogger->message(ERROR, be.what());
 			}
 		}
-		
+
 		mPatchSolver->setFixed(source);
 		mPatchSolver->compute();
 		IdPoseVector res = mPatchSolver->getCorrections();
@@ -311,6 +268,71 @@ Measurement::Ptr ScanSensor::buildPatch(IdType source)
 		}
 	}
 	return createCombinedMeasurement(v_objects, mMapper->getGraph()->getVertex(source).correctedPose.getTransform());
+}
+
+void ScanSensor::collectEdgeCandidates(IdType vertex)
+{
+	VertexObject v = mMapper->getGraph()->getVertex(vertex);
+	std::multiset<LinkCandidate> new_candidates;
+
+	VertexObjectList vertices = mMapper->getGraph()->getVerticesFromSensor(mName);
+	int numOfVertices = vertices.size();
+
+	for(VertexObjectList::iterator vertex_it = vertices.begin(); vertex_it < vertices.end(); ++vertex_it)
+	{
+		try
+		{
+			EdgeObject const &edge = mMapper->getGraph()->getEdge(vertex, vertex_it->index, mName);
+			if(edge.constraint->getSensorLabel() != "seq" && edge.constraint->getSensorLabel() != "loop")
+				continue;
+		}catch(InvalidEdge &e){}
+
+		float distance = computeDistance(mMapper->getGraph()->getMeasurement(v.measurementUuid), v.correctedPose,
+			mMapper->getGraph()->getMeasurement(vertex_it->measurementUuid),
+			vertex_it->correctedPose);
+		if(distance <= mNeighborRadius)
+		{
+			LinkCandidate candidate;
+			candidate.source = vertex;
+			candidate.target = vertex_it->index;
+			candidate.priority = -1. * distance;
+			new_candidates.insert(candidate);
+		}
+	}
+
+	// add only the best candidates to the list
+	unsigned num_new_candidates = 0;
+	for(std::multiset<LinkCandidate>::iterator candidate = new_candidates.begin(); candidate != new_candidates.end(); candidate++, num_new_candidates++)
+	{
+		if(num_new_candidates >= mMaxNeighorLinks)
+			break;
+
+		candidates.insert(*candidate);
+	}
+}
+
+unsigned ScanSensor::linkCandidates(unsigned int num)
+{
+	unsigned linked = 0;
+	unsigned link_attempts = 0;
+	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
+	while(link_attempts < num && candidate != candidates.end())
+	{
+		try
+		{
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % candidate->priority).str());
+			//closeLoop(candidate->source, candidate->target);
+			linked++;
+		}
+		catch(NoMatch &e)
+		{
+			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % candidate->source % candidate->target % e.what()).str());
+		}
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
+	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
+	return linked;
 }
 
 void ScanSensor::setNeighborRadius(float r, unsigned l)
