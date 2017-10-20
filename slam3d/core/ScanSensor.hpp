@@ -29,12 +29,25 @@
 #include <slam3d/core/Solver.hpp>
 
 #include <mutex>
+#include <set>
 
 namespace slam3d
 {
 	class ScanSensor : public Sensor
 	{
 	public:
+		struct LinkCandidate
+		{
+			IdType source;
+			IdType target;
+			float priority;
+
+			bool operator<(const LinkCandidate& other) const
+			{
+				return priority > other.priority;
+			}
+		};
+
 		ScanSensor(const std::string& n, Logger* l);
 		~ScanSensor();
 
@@ -140,24 +153,12 @@ namespace slam3d
 		 */
 		virtual void link(IdType source_id, IdType target_id, const std::string& label, const TransformWithCovariance& guess);
 
-
-		/**
-		 * @brief Create connecting edges to nearby vertices.
-		 * @param vertex
-		 */
-		void linkToNeighbors(IdType vertex);
-		
-		/**
-		 * @brief Create connecting edges for last added vertex.
-		 * @param mt whether to run in a separate thread
-		 */
-		void linkLastToNeighbors(bool mt = false);
-
 		/**
 		 * @brief Returns the current pose from sequential scan matching.
 		 */
 		TransformWithCovariance getCurrentPose() const;
 
+		unsigned linkCandidates(unsigned num = 1);
 	private:
 		Solver* mPatchSolver;
 		std::mutex mPatchSolverMutex;
@@ -170,5 +171,9 @@ namespace slam3d
 
 		Transform mLastOdometry;
 		TransformWithCovariance mLastTransform;
+
+		std::multiset<LinkCandidate> candidates;
+
+		void collectEdgeCandidates(IdType vertex);
 	};
 }

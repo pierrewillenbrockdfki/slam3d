@@ -64,9 +64,12 @@ namespace slam3d
 		 */
 		PointCloudMeasurement(const PointCloud::Ptr &cloud,
 		                      const std::string& r, const std::string& s,
-		                      const Transform& p, const boost::uuids::uuid id = boost::uuids::nil_uuid())
+		                      const Transform& p, const boost::uuids::uuid id = boost::uuids::nil_uuid(),
+							  float radius = 0.)
 		: Measurement(r, s, p, id)
 		{
+			coverage_radius = radius;
+
 			// PCL header should contain microseconds
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;
 			mStamp.tv_usec = cloud->header.stamp % 1000000;
@@ -86,8 +89,16 @@ namespace slam3d
 
 		virtual const char* getTypeName() const { return "slam3d::PointCloudMeasurement"; }
 
+		virtual float estimatedDistance(TransformWithCovariance& transform) const
+		{
+			double euclidean_distance = transform.translation.norm();
+			double mahalanobis_distance = sqrt(transform.translation.transpose() * transform.cov.block(0,0,3,3).inverse() * transform.translation);
+			return std::min(euclidean_distance, mahalanobis_distance) - coverage_radius;
+		}
+
 	protected:
 		PointCloud::Ptr mPointCloud;
+		float coverage_radius;
 
 	private:
 		friend class boost::serialization::access;
