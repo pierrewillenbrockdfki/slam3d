@@ -77,7 +77,7 @@ bool Graph::optimize(unsigned iterations)
 		TransformWithCovariance tf = it->second;
 		try
 		{
-			setCorrectedPose(id, tf);
+			setCorrectedPose(id, orthogonalize(tf));
 		}catch(std::out_of_range &e)
 		{
 			mLogger->message(ERROR, (boost::format("Vertex with id %1% does not exist!") % id).str());

@@ -153,41 +153,6 @@ void ScanSensor::link(IdType source_id, IdType target_id, const Transform& guess
 	
 }
 
-void ScanSensor::linkToNeighbors(IdType vertex)
-{
-	if(mMaxNeighorLinks == 0)
-		return;
-
-	mMapper->getGraph()->buildNeighborIndex(mLinkSensors);
-	VertexObject obj = mMapper->getGraph()->getVertex(vertex);
-	VertexObjectList neighbors = mMapper->getGraph()->getNearbyVertices(obj.corrected_pose, mNeighborRadius);
-	
-	int count = 0;
-	for(auto i = neighbors.rbegin(); i != neighbors.rend() && count < mMaxNeighorLinks; i++)
-	{
-		IdType index = i->index;
-		if(index == vertex) continue;
-		try
-		{
-			mMapper->getGraph()->getEdge(vertex, index, mName);
-			continue;
-		}
-		catch(InvalidEdge &e){}
-		catch(InvalidVertex &e)
-		{
-			mLogger->message(ERROR, e.what());
-			return;
-		}
-
-		float dist = mMapper->getGraph()->calculateGraphDistance(index, vertex);
-		mLogger->message(DEBUG, (boost::format("Distance(%2%,%3%) in Graph is: %1%") % dist % index % vertex).str());
-		if(dist <= mPatchBuildingRange * 2 || dist < mMinLoopLength)
-			continue;
-		count++;
-		link(index, vertex);
-	}
-}
-
 void ScanSensor::linkLastToNeighbors(bool mt)
 {
 	if(mMaxNeighorLinks < 1)

@@ -41,6 +41,19 @@ namespace slam3d
 	 */
 	class BoostGraph : public Graph
 	{
+		struct LinkCandidate
+		{
+			Sensor* sensor;
+			Vertex source;
+			Vertex target;
+			float priority;
+
+			bool operator<(const LinkCandidate& other) const
+			{
+				return priority > other.priority;
+			}
+		};
+
 	public:
 		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
@@ -114,6 +127,8 @@ namespace slam3d
 		 * @param name filename without type ending
 		 */
 		void writeGraphToFile(const std::string &name);
+		
+		unsigned linkCandidates(unsigned num = 1);
 
 	protected:
 		/**
@@ -159,6 +174,8 @@ namespace slam3d
 		OutEdgeIterator getEdgeIterator(IdType source, IdType target, const std::string& sensor) const;
 
 	private:
+		void collectEdgeCandidates(Vertex new_vertex);
+
 		// The boost graph object
 		AdjacencyGraph mPoseGraph;
 		
@@ -167,6 +184,8 @@ namespace slam3d
 		
 		// Index to map a vertex' id to its descriptor
 		IndexMap mIndexMap;
+
+		std::multiset<LinkCandidate> candidates;
 	};
 }
 

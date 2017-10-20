@@ -399,7 +399,8 @@ namespace slam3d
 		 * @throw InvalidVertex
 		 */
 		virtual float calculateGraphDistance(IdType source, IdType target) = 0;
-
+		
+		virtual unsigned linkCandidates(unsigned num = 1) = 0;
 	protected:
 		// Graph access
 		/**

@@ -195,6 +195,108 @@ void BoostGraph::writeGraphToFile(const std::string& name)
 	ofs.close();
 }
 
+void BoostMapper::collectEdgeCandidates(Vertex vertex)
+{
+	VertexObject v = mPoseGraph[vertex];
+
+	OutEdgeIterator out_it, out_end;
+	boost::tie(out_it, out_end) = boost::out_edges(vertex, mPoseGraph);
+	std::set<Vertex> linked_vertices;
+	linked_vertices.insert(vertex);
+	for(;out_it != out_end; ++out_it)
+	{
+		if(mPoseGraph[*out_it].label == "seq" || mPoseGraph[*out_it].label == "loop")
+			linked_vertices.insert(boost::target(*out_it, mPoseGraph));
+	}
+
+	std::multiset<LinkCandidate> new_candidates;
+	for(SensorList::iterator sensor_it = mSensors.begin(); sensor_it != mSensors.end(); ++sensor_it)
+	{
+		VertexList vertices = getVerticesFromSensor(sensor_it->first);
+		int numOfVertices = vertices.size();
+
+		for(VertexList::iterator vertex_it = vertices.begin(); vertex_it < vertices.end(); ++vertex_it)
+		{
+			if(linked_vertices.find(*vertex_it) != linked_vertices.end())
+				continue;
+
+			float distance = std::abs(sensor_it->second->computeDistance(v.measurement, v.corrected_pose,
+																		mPoseGraph[*vertex_it].measurement,
+																		mPoseGraph[*vertex_it].corrected_pose));
+			if(distance <= mNeighborRadius)
+			{
+				LinkCandidate candidate;
+				candidate.sensor = sensor_it->second;
+				candidate.source = vertex;
+				candidate.target = *vertex_it;
+				if(distance != 0.)
+                {
+                    TransformWithCovariance delta = v.corrected_pose.preCompositionInv(mPoseGraph[*vertex_it].corrected_pose);
+                    float mahalanobis_distance = sqrt(delta.translation.transpose() * delta.cov.block(0,0,3,3).inverse() * delta.translation);
+					candidate.priority = 1. / std::min(distance, mahalanobis_distance);
+                }
+				else
+					candidate.priority = std::numeric_limits<double>::max();
+				new_candidates.insert(candidate);
+			}
+		}
+	}
+
+	// add only the best candidates to the list
+	unsigned num_new_candidates = 0;
+	for(std::multiset<LinkCandidate>::iterator candidate = new_candidates.begin(); candidate != new_candidates.end(); candidate++, num_new_candidates++)
+	{
+		if(num_new_candidates >= mMaxNeighorLinks)
+			break;
+
+		candidates.insert(*candidate);
+	}
+}
+
+unsigned BoostMapper::linkCandidates(unsigned int num)
+{
+	unsigned linked = 0;
+	unsigned link_attempts = 0;
+        std::vector<std::pair<LinkCandidate, TransformWithCovariance>> itemsWithResult;
+	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
+	while(link_attempts < num && candidate != candidates.end())
+	{
+                itemsWithResult.push_back(std::make_pair(*candidate, TransformWithCovariance()));
+                candidate = candidates.erase(candidate);
+                link_attempts++;
+        }
+        
+        #pragma omp parallel for
+        for(size_t i = 0; i < itemsWithResult.size(); i++)
+        {
+            std::pair<LinkCandidate, TransformWithCovariance> &res(itemsWithResult[i]);
+            try
+            {
+                mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
+                res.second = link(res.first.source, res.first.target, res.first.sensor);
+                #pragma omp critical(linkUpdate)
+                {
+                    linked++;
+                }
+            }
+            catch(NoMatch &e)
+            {
+                mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
+                res.second.invalidateTransform();
+            }
+        }
+	
+	for(std::pair<LinkCandidate, TransformWithCovariance> &res : itemsWithResult)
+        {
+            if(res.second.hasValidTransform())
+            {
+                addEdge(res.first.source, res.first.target, res.second.getTransform(), res.second.getCovariance(), res.first.sensor->getName(), "loop");
+            }
+        }
+	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
+	return linked;
+}
+
 // ================================================================
 // BFS search for vertices with a maximum distance to a source node
 // ================================================================

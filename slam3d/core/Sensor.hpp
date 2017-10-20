@@ -103,6 +103,14 @@ namespace slam3d
 		 */
 		std::string getName() const { return mName; }
 		
+		virtual float computeDistance(Measurement::Ptr source, const TransformWithCovariance& source_pose,
+									  Measurement::Ptr target, const TransformWithCovariance& target_pose) const
+		{
+			TransformWithCovariance target_in_source = target_pose.preCompositionInv(source_pose);
+			TransformWithCovariance source_in_target = source_pose.preCompositionInv(target_pose);
+			return std::min(source->estimatedDistance(target_in_source), target->estimatedDistance(source_in_target));
+		}
+
 		/**
 		 * @brief Set minimal change in pose between adjacent nodes.
 		 * @param t Minimum translation between nodes (in meter).

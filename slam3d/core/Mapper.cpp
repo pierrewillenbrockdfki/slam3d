@@ -116,6 +116,7 @@ void Mapper::addExternalMeasurement(Measurement::Ptr m, boost::uuids::uuid s, co
 	IdType target = mGraph->addVertex(m, pose);
 	SE3Constraint::Ptr se3(new SE3Constraint(sensor, transform, information));
 	mGraph->addConstraint(source, target, se3);
+	collectEdgeCandidates(target);
 }
 
 void Mapper::addExternalConstraint(boost::uuids::uuid s, boost::uuids::uuid t, const Transform& transform,

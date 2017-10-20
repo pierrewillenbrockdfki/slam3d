@@ -92,6 +92,10 @@ namespace slam3d
 		boost::uuids::uuid getUniqueId() const { return mUniqueId; }
 		Transform getSensorPose() const { return mSensorPose; }
 		Transform getInverseSensorPose() const { return mInverseSensorPose; }
+		virtual float estimatedDistance(TransformWithCovariance& transform) const
+		{
+			return transform.translation.norm();
+		}
 		
 	protected:
 		timeval mStamp;
