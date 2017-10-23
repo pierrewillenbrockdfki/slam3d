@@ -15,11 +15,13 @@ namespace slam3d
 	class G2oSolver : public Solver
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		G2oSolver(Logger* logger);
 		~G2oSolver();
 		
-		void addNode(unsigned id, Transform pose);
-		void addConstraint(unsigned source, unsigned target, Transform tf, Covariance cov);
+		void addNode(unsigned id, const Transform& pose);
+		void addConstraint(unsigned source, unsigned target, const Transform& tf, const Covariance& cov);
 		void setFixed(unsigned id);
 		bool compute();
 		void clear();

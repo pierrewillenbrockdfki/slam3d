@@ -12,6 +12,8 @@ namespace graph_analysis
 	class VertexObject : public slam3d::VertexObject, public Vertex
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		typedef shared_ptr<VertexObject> Ptr;
 		typedef shared_ptr<const VertexObject> ConstPtr;
 
@@ -26,6 +28,8 @@ namespace graph_analysis
 	class EdgeObject : public slam3d::EdgeObject, public Edge
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		typedef shared_ptr<EdgeObject> Ptr;
 		typedef shared_ptr<const EdgeObject> ConstPtr;
 
@@ -68,6 +72,8 @@ namespace graph_analysis
 	class Mapper : public slam3d::GraphMapper
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+		
 		Mapper(slam3d::Logger* logger);
 		~Mapper();
 	

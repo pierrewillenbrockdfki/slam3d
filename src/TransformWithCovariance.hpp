@@ -38,6 +38,8 @@ namespace slam3d {
         Covariance cov;
 
     public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
         TransformWithCovariance()
             : translation(Eigen::Vector3d::Zero()) , orientation(Eigen::Quaterniond::Identity())
         {

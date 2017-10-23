@@ -50,7 +50,7 @@ PointCloud::Ptr PointCloudSensor::removeOutliers(PointCloud::ConstPtr in, double
 	return out;
 }
 
-TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr source, Measurement::Ptr target, Transform targetInSource, bool coarse) const
+TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr source, Measurement::Ptr target, const Transform& targetInSource, bool coarse) const
 {
 	// Cast to this sensors measurement type
 	PointCloudMeasurement::Ptr sourceCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(source);
@@ -134,7 +134,7 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	return twc;
 }
 
-PointCloud::Ptr PointCloudSensor::transform(PointCloud::ConstPtr source, const Transform tf) const
+PointCloud::Ptr PointCloudSensor::transform(PointCloud::ConstPtr source, const Transform& tf) const
 {
 	PointCloud::Ptr transformedCloud(new PointCloud);
 	pcl::transformPointCloud(*source, *transformedCloud, tf.matrix());
@@ -159,7 +159,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 	return accu;
 }
 
-Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectList& vertices, Transform pose) const
+Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectList& vertices, const Transform& pose) const
 {
 	PointCloud::Ptr cloud = getAccumulatedCloud(vertices);
 	PointCloud::Ptr shifted(new PointCloud);

@@ -52,6 +52,8 @@ namespace slam3d
 	class Sensor
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		Sensor(const std::string& n, Logger* l, const Transform& p)
 		 :mName(n), mLogger(l), mSensorPose(p){}
 		virtual ~Sensor(){}
@@ -67,7 +69,7 @@ namespace slam3d
 		 * @brief Get the sensor's pose in robot coordinate frame.
 		 * @return pose sensor pose in robot coordinates
 		 */
-		Transform getSensorPose() const { return mSensorPose; }
+		const Transform& getSensorPose() const { return mSensorPose; }
 		
 		/**
 		 * @brief Calculate the estimated transform between two measurements of this sensor.
@@ -79,7 +81,7 @@ namespace slam3d
 		 */
 		virtual TransformWithCovariance calculateTransform(Measurement::Ptr source,
 		                                                   Measurement::Ptr target,
-		                                                   Transform odometry,
+		                                                   const Transform& odometry,
 		                                                   bool coarse = false) const = 0;		
 		/**
 		 * @brief Creates a virtual measurement at the given pose from a set of vertices.
@@ -87,7 +89,7 @@ namespace slam3d
 		 * @param pose origin of the virtual measurement
 		 * @throw BadMeasurementType
 		 */
-		virtual Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, Transform pose) const = 0;
+		virtual Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, const Transform& pose) const = 0;
 
 		virtual float computeDistance(Measurement::Ptr source, const TransformWithCovariance& source_pose,
 									  Measurement::Ptr target, const TransformWithCovariance& target_pose) const

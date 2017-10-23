@@ -28,6 +28,7 @@ namespace slam3d
 	public:
 		typedef boost::shared_ptr<PointCloudMeasurement> Ptr;
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		/**
 		 * @brief Constructor from point cloud and sensor name.
 		 * @param cloud shared pointer to the PointCloud
@@ -78,6 +79,8 @@ namespace slam3d
 	class AlignedPointCloud : public PointCloudMeasurement
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		AlignedPointCloud(const PointCloud::Ptr &cloud,
 						const std::string& r, const std::string& s,
 						const Transform& tr, const Eigen::AlignedBox3d& bounding_box, const boost::uuids::uuid id = boost::uuids::nil_uuid())
@@ -98,6 +101,8 @@ namespace slam3d
 	class PointCloudSensor : public Sensor
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		/**
 		 * @brief Constructor
 		 * @param n unique name of this sensor (used to identify measurements)
@@ -116,7 +121,7 @@ namespace slam3d
 		 * @param source
 		 * @param target
 		 */
-		TransformWithCovariance calculateTransform(Measurement::Ptr source, Measurement::Ptr target, Transform odometry, bool coarse = false) const;
+		TransformWithCovariance calculateTransform(Measurement::Ptr source, Measurement::Ptr target, const Transform& targetInSource, bool coarse = false) const;
 				
 		/**
 		 * @brief Create a virtual measurement by accumulating pointclouds from given vertices.
@@ -124,7 +129,7 @@ namespace slam3d
 		 * @param pose origin of the accumulated pointcloud
 		 * @throw BadMeasurementType
 		 */		
-		Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, Transform pose) const;
+		Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, const Transform& pose) const;
 		
 		/**
 		 * @brief Sets configuration for fine GICP algorithm.
@@ -150,7 +155,7 @@ namespace slam3d
 		 * @param source
 		 * @param tf
 		 */
-		PointCloud::Ptr transform(PointCloud::ConstPtr source, const Transform tf) const;
+		PointCloud::Ptr transform(PointCloud::ConstPtr source, const Transform& tf) const;
 		
 		/**
 		 * @brief Removes outliers from given pointcloud.

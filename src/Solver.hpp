@@ -9,7 +9,7 @@
 namespace slam3d
 {
 	typedef std::pair<int, TransformWithCovariance> IdPose;
-	typedef std::vector<IdPose> IdPoseVector;
+	typedef std::vector<IdPose, Eigen::aligned_allocator<IdPose>> IdPoseVector;
 	
 	/**
 	 * @class Solver
@@ -90,7 +90,7 @@ namespace slam3d
 		 * @param v VertexObject from the PoseGraph
 		 * @param id unique identifier of the vertex
 		 */
-		virtual void addNode(unsigned id, Transform pose) = 0;
+		virtual void addNode(unsigned id, const Transform& pose) = 0;
 		
 		/**
 		 * @brief Adds a constraint between two nodes in the graph.
@@ -100,7 +100,7 @@ namespace slam3d
 		 * @param tf
 		 * @param cov
 		 */
-		virtual void addConstraint(unsigned source, unsigned target, Transform tf, Covariance cov = Covariance::Identity()) = 0;
+		virtual void addConstraint(unsigned source, unsigned target, const Transform& tf, const Covariance& cov = Covariance::Identity()) = 0;
 		
 		/**
 		 * @brief Fix the node with the given id, so it is not moved during optimization.

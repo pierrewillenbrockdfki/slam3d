@@ -37,7 +37,7 @@ G2oSolver::~G2oSolver()
 	delete mRobustKernel;
 }
 
-void G2oSolver::addNode(unsigned id, Transform pose)
+void G2oSolver::addNode(unsigned id, const Transform& pose)
 {
 	// Check that given id has not been added before
 	if(mOptimizer.vertex(id) != NULL)
@@ -55,7 +55,7 @@ void G2oSolver::addNode(unsigned id, Transform pose)
 	mNewVertices.insert(poseVertex);
 }
 
-void G2oSolver::addConstraint(unsigned source, unsigned target, Transform tf, Covariance cov)
+void G2oSolver::addConstraint(unsigned source, unsigned target, const Transform& tf, const Covariance& cov)
 {
 	// Create a new edge
 	g2o::EdgeSE3* constraint = new g2o::EdgeSE3();

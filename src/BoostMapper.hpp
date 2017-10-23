@@ -55,6 +55,8 @@ namespace slam3d
 		};
 
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		BoostMapper(Logger* log);
 		~BoostMapper();
 

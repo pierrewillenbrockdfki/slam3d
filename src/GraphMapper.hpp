@@ -135,6 +135,8 @@ namespace slam3d
 	class GraphMapper
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		GraphMapper(Logger* log);
 		virtual ~GraphMapper();
 

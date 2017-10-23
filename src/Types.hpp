@@ -45,6 +45,8 @@ namespace slam3d
 		typedef boost::shared_ptr<Measurement> Ptr;
 		
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+		
 		virtual ~Measurement(){}
 		
 		timeval getTimestamp() const { return mStamp; }
@@ -85,6 +87,8 @@ namespace slam3d
 	class MapOrigin : public Measurement
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		MapOrigin()
 		{
 			mRobotName = "";
@@ -103,6 +107,7 @@ namespace slam3d
 	 */
 	struct VertexObject
 	{
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		IdType index;
 		std::string label;
 		TransformWithCovariance corrected_pose;
@@ -118,6 +123,7 @@ namespace slam3d
 	 */
 	struct EdgeObject
 	{
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		Transform transform;
 		Covariance covariance;
 		std::string sensor;
@@ -126,8 +132,8 @@ namespace slam3d
 		IdType target;
 	};
 
-	typedef std::vector<VertexObject> VertexObjectList;
-	typedef std::vector<EdgeObject> EdgeObjectList;
+	typedef std::vector<VertexObject, Eigen::aligned_allocator<VertexObject>> VertexObjectList;
+	typedef std::vector<EdgeObject, Eigen::aligned_allocator<EdgeObject>> EdgeObjectList;
 }
 
 #endif
