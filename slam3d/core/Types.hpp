@@ -78,6 +78,8 @@ namespace slam3d
 		typedef boost::shared_ptr<Measurement> Ptr;
 		
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		Measurement(const std::string& r, const std::string& s,
 		            const Transform& p, const boost::uuids::uuid id = boost::uuids::nil_uuid());
 		virtual ~Measurement(){}
@@ -252,6 +254,7 @@ namespace slam3d
 	 */
 	struct VertexObject
 	{
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		IdType index;
 		std::string label;
 		Transform corrected_pose;
@@ -267,14 +270,15 @@ namespace slam3d
 	 */
 	struct EdgeObject
 	{
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		std::string label;
 		IdType source;
 		IdType target;
 		Constraint::Ptr constraint;
 	};
 
-	typedef std::vector<VertexObject> VertexObjectList;
-	typedef std::vector<EdgeObject> EdgeObjectList;
+	typedef std::vector<VertexObject, Eigen::aligned_allocator<VertexObject>> VertexObjectList;
+	typedef std::vector<EdgeObject, Eigen::aligned_allocator<EdgeObject>> EdgeObjectList;
 }
 
 #endif

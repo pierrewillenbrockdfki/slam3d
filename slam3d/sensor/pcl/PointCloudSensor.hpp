@@ -50,6 +50,7 @@ namespace slam3d
 		typedef boost::shared_ptr<PointCloudMeasurement> Ptr;
 	
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		/**
 		 * @brief Constructor from point cloud and sensor name.
 		 * @param cloud shared pointer to the PointCloud
@@ -87,6 +88,8 @@ namespace slam3d
 	class PointCloudSensor : public ScanSensor
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		/**
 		 * @brief Constructor
 		 * @param n unique name of this sensor (used to identify measurements)
@@ -105,7 +108,7 @@ namespace slam3d
 		 * @param pose origin of the accumulated pointcloud
 		 * @throw BadMeasurementType
 		 */		
-		Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, Transform pose) const;
+		Measurement::Ptr createCombinedMeasurement(const VertexObjectList& vertices, const Transform &pose) const;
 		
 		/**
 		 * @brief Create an ICP constraint between two point clouds.
@@ -154,7 +157,7 @@ namespace slam3d
 		 * @param source
 		 * @param tf
 		 */
-		PointCloud::Ptr transform(PointCloud::ConstPtr source, const Transform tf) const;
+		PointCloud::Ptr transform(PointCloud::ConstPtr source, const Transform& tf) const;
 		
 		/**
 		 * @brief Removes outliers from given pointcloud.

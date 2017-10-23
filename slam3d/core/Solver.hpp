@@ -34,7 +34,7 @@
 namespace slam3d
 {
 	typedef std::pair<IdType, Transform> IdPose;
-	typedef std::vector<IdPose> IdPoseVector;
+	typedef std::vector<IdPose, Eigen::aligned_allocator<IdPose>> IdPoseVector;
 	
 	/**
 	 * @class Solver

@@ -84,6 +84,8 @@ namespace slam3d
 	class Sensor
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		Sensor(const std::string& n, Logger* l)
 		 :mMapper(NULL), mLogger(l), mName(n), mLastVertex(0), mCovarianceScale(1.0){}
 		virtual ~Sensor(){}

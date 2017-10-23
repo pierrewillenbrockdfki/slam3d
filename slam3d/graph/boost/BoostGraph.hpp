@@ -42,6 +42,8 @@ namespace slam3d
 	class BoostGraph : public Graph
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		BoostGraph(Logger* log);
 		~BoostGraph();
 

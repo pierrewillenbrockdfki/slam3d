@@ -40,6 +40,8 @@ namespace slam3d
 	class G2oSolver : public Solver
 	{
 	public:
+		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+
 		G2oSolver(Logger* logger);
 		~G2oSolver();
 		
