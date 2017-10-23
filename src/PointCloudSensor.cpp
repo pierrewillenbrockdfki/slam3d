@@ -109,7 +109,7 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 		// Instead we have to shift the source cloud to the target frame before
 		// calling align on it. NOTE This issue has been fixed since PCL 1.8.1.
 		PointCloud::Ptr shifted_source(new PointCloud);
-		pcl::transformPointCloud(*filtered_source, *shifted_source, targetInSource.inverse());
+		pcl::transformPointCloud(*filtered_source, *shifted_source, targetInSource.inverse().matrix());
 
 		icp.setInputTarget(shifted_source);
 		icp.align(result);
