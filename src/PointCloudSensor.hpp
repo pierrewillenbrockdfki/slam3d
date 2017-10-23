@@ -31,8 +31,9 @@
 #include "Sensor.hpp"
 #include "GraphMapper.hpp"
 
-#include "pcl/point_types.h"
-#include "pcl/point_cloud.h"
+#include <pcl/point_types.h>
+#include <pcl/point_cloud.h>
+#include <pcl/common/transforms.h>
 
 namespace slam3d
 {
@@ -64,7 +65,6 @@ namespace slam3d
 		                      const std::string& r, const std::string& s,
 		                      const Transform& tr, const boost::uuids::uuid id = boost::uuids::nil_uuid())
 		{
-			mPointCloud = cloud;
 			mRobotName = r;
 			mSensorName = s;
 			mSensorPose = tr;
@@ -77,6 +77,12 @@ namespace slam3d
 			// PCL header should contain microseconds
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;
 			mStamp.tv_usec = cloud->header.stamp % 1000000;
+
+			// save cloud in body frame
+			mPointCloud.reset(new PointCloud);
+			pcl::transformPointCloud(*cloud, *mPointCloud, mSensorPose.matrix());
+			mPointCloud->sensor_origin_.head<3>() = mSensorPose.translation().cast<float>();
+			mPointCloud->sensor_orientation_ = mSensorPose.rotation().cast<float>();
 		}
 		
 		/**
