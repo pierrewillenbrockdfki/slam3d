@@ -107,8 +107,8 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			mLogger->message(ERROR, "Measurement in getAccumulatedCloud() is not a point cloud!");
 			throw BadMeasurementType();
 		}
-		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), (it->corrected_pose * pcl->getSensorPose()));
+
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->corrected_pose.getTransform());
 		*accu += *tempCloud;
 	}
 	return accu;
@@ -124,13 +124,12 @@ Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectL
 	return m;
 }
 
-
 Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& source,
                                                    const Measurement::Ptr& target,
-                                                   const Transform& odometry, bool loop)
+                                                   const Transform& targetInSource, bool loop)
 {
 	// Transform guess in sensor frame
-	Transform guess = source->getInverseSensorPose() * odometry * target->getSensorPose();
+	Transform guess = source->getInverseSensorPose() * targetInSource * target->getSensorPose();
 	
 	// Cast to this sensors measurement type
 	PointCloudMeasurement::Ptr sourceCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(source);
@@ -149,16 +148,17 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 
 	// this allows to skip the coarse step
 	if(config.max_correspondence_distance <= 0.)
-		return TransformWithCovariance(odometry);
+		return TransformWithCovariance(targetInSource);
 	
 	// Calculate precise alignement with fine ICP
 	Transform icp_result = align(sourceCloud, targetCloud, guess, mFineConfiguration);
-	
-	// Transform back to robot frame
+
+	// Assume the uncertainty of every successful ICP result to be equal for now
+	TransformWithCovariance twc;
 	Covariance<6> covariance;
 	covariance << Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
 			Eigen::Matrix3d::Zero(), Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.rotation_std).cwiseAbs2().asDiagonal());
-	Transform transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
+	Transform transform = icp_result;
 	covariance = covariance * mCovarianceScale;
 
 	return Constraint::Ptr(new SE3Constraint(mName, transform, covariance.inverse()));

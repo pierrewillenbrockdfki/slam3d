@@ -34,6 +34,7 @@
 
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
+#include <pcl/common/transforms.h>
 
 namespace slam3d
 {
@@ -48,7 +49,6 @@ namespace slam3d
 	{
 	public:
 		typedef boost::shared_ptr<PointCloudMeasurement> Ptr;
-	
 	public:
 		EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 		/**
@@ -65,12 +65,17 @@ namespace slam3d
 							  float radius = 0.)
 		: Measurement(r, s, p, id)
 		{
-			mPointCloud = cloud;
 			coverage_radius = radius;
 
 			// PCL header should contain microseconds
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;
 			mStamp.tv_usec = cloud->header.stamp % 1000000;
+
+			// save cloud in body frame
+			mPointCloud.reset(new PointCloud);
+			pcl::transformPointCloud(*cloud, *mPointCloud, mSensorPose.matrix());
+			mPointCloud->sensor_origin_.head<3>() = mSensorPose.translation().cast<float>();
+			mPointCloud->sensor_orientation_ = mSensorPose.rotation().cast<float>();
 		}
 
 		/**
