@@ -45,7 +45,6 @@ namespace slam3d
 		typedef boost::shared_ptr<Measurement> Ptr;
 		
 	public:
-		Measurement(){}
 		virtual ~Measurement(){}
 		
 		timeval getTimestamp() const { return mStamp; }
@@ -60,6 +59,16 @@ namespace slam3d
 		}
 		
 	protected:
+		Measurement(const boost::uuids::uuid& id = boost::uuids::nil_uuid())
+		{
+			if(id.is_nil())
+				mUniqueId = boost::uuids::random_generator()();
+			else
+				mUniqueId = id;
+			mSensorPose = Transform::Identity();
+			mInverseSensorPose = Transform::Identity();
+		}
+
 		timeval mStamp;
 		std::string mRobotName;
 		std::string mSensorName;

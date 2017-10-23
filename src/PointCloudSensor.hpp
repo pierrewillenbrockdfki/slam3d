@@ -38,7 +38,7 @@ namespace slam3d
 		PointCloudMeasurement(const PointCloud::Ptr &cloud,
 		                      const std::string& r, const std::string& s,
 		                      const Transform& tr, const boost::uuids::uuid id = boost::uuids::nil_uuid(),
-							  float radius = 0.)
+							  float radius = 0.) : Measurement(id)
 		{
 			mPointCloud = cloud;
 			mRobotName = r;
@@ -46,10 +46,6 @@ namespace slam3d
 			mSensorPose = tr;
 			mInverseSensorPose = tr.inverse();
 			coverage_radius = radius;
-			if(id.is_nil())
-				mUniqueId = boost::uuids::random_generator()();
-			else
-				mUniqueId = id;
 
 			// PCL header should contain microseconds
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;

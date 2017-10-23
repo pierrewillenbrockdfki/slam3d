@@ -11,6 +11,12 @@
 
 using namespace slam3d;
 
+class DummyMeasurement : public Measurement
+{
+public:
+	DummyMeasurement() : Measurement() {}
+};
+
 PointCloud::Ptr loadFromFile(const std::string& filename)
 {
 	PointCloud::Ptr cloud(new PointCloud);
@@ -74,7 +80,7 @@ BOOST_AUTO_TEST_CASE(icp)
 	Transform pose1 = Transform::Identity();
 	
 	Transform guess(Eigen::Translation<double, 3>(0.5,0,0));
-	Measurement::Ptr m(new Measurement());
+	Measurement::Ptr m(new DummyMeasurement());
 	BOOST_CHECK_THROW(pclSensor.calculateTransform(m1, m, guess), BadMeasurementType);
 	
 	TransformWithCovariance twc1 = pclSensor.calculateTransform(m1, m2, guess);
