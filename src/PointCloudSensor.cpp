@@ -26,16 +26,16 @@ PointCloudSensor::~PointCloudSensor()
 PointCloud::Ptr PointCloudSensor::downsample(PointCloud::ConstPtr in, double leaf_size) const
 {
 	PointCloud::Ptr out(new PointCloud);
-        pcl::octree::OctreePointCloudVoxelCentroid<PointType> ocTree(leaf_size);
-        ocTree.setInputCloud(in);
-        ocTree.addPointsFromInputCloud();
-        ocTree.getVoxelCentroids(out->points);
-        out->width = out->points.size();
-        out->height = 1;
-        out->is_dense = true;
-        out->sensor_orientation_ = in->sensor_orientation_;
-        out->sensor_origin_ = in->sensor_origin_;
-        out->header = in->header;
+	pcl::octree::OctreePointCloudVoxelCentroid<PointType> ocTree(leaf_size);
+	ocTree.setInputCloud(in);
+	ocTree.addPointsFromInputCloud();
+	ocTree.getVoxelCentroids(out->points);
+	out->width = out->points.size();
+	out->height = 1;
+	out->is_dense = true;
+	out->sensor_orientation_ = in->sensor_orientation_;
+	out->sensor_origin_ = in->sensor_origin_;
+	out->header = in->header;
 	return out;
 }
 
@@ -50,11 +50,8 @@ PointCloud::Ptr PointCloudSensor::removeOutliers(PointCloud::ConstPtr in, double
 	return out;
 }
 
-TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr source, Measurement::Ptr target, Transform odometry, bool coarse) const
+TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr source, Measurement::Ptr target, Transform targetInSource, bool coarse) const
 {
-	// Transform guess in sensor frame
-	Transform guess = source->getInverseSensorPose() * odometry * target->getSensorPose();
-	
 	// Cast to this sensors measurement type
 	PointCloudMeasurement::Ptr sourceCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(source);
 	PointCloudMeasurement::Ptr targetCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(target);
@@ -76,7 +73,7 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 
 	// this allows to skip the coarse step
 	if(config.max_correspondence_distance <= 0.)
-		return TransformWithCovariance(odometry);
+		return TransformWithCovariance(targetInSource);
 	
 	// Downsample the scans
 	PointCloud::Ptr filtered_source = sourceCloud->getPointCloud();
@@ -100,22 +97,26 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	icp.setCorrespondenceRandomness(config.correspondence_randomness);
 	icp.setMaximumOptimizerIterations(config.maximum_optimizer_iterations);
 	icp.setRotationEpsilon(config.rotation_epsilon);
-	
-	// We cannot use the "guess" parameter from align() due to a bug in PCL.
-	// Instead we have to shift the source cloud to the target frame before
-	// calling align on it.
-	// TODO: Change once the issue in PCL is resolved:
-	// > https://github.com/PointCloudLibrary/pcl/pull/989
-	PointCloud::Ptr shifted_target(new PointCloud);
-	pcl::transformPointCloud(*filtered_target, *shifted_target, guess.matrix());
-	
-	// Source and target are switched at this point!
-	// In the pose graph, our edge (with transform) goes from source to target,
-	// but ICP calculates the transformation from target to source.
-	icp.setInputSource(shifted_target);
-	icp.setInputTarget(filtered_source);
+
+	// Since we want as a result the pose of the target PC in the source PC we need to align the target with respect to the source.
+	// In the world of PCL ICP the InputTarget is the model PC and the InputSource is the measurement PC that will
+	// be aligned with respect to the model.
+	icp.setInputSource(filtered_target);
 	PointCloud result;
-	icp.align(result);
+	
+	#if PCL_VERSION_COMPARE(<, 1, 8, 1)
+		// We cannot use the "guess" parameter from align() due to a bug in PCL.
+		// Instead we have to shift the source cloud to the target frame before
+		// calling align on it. NOTE This issue has been fixed since PCL 1.8.1.
+		PointCloud::Ptr shifted_source(new PointCloud);
+		pcl::transformPointCloud(*filtered_source, *shifted_source, targetInSource.inverse().matrix());
+
+		icp.setInputTarget(shifted_source);
+		icp.align(result);
+	#else
+		icp.setInputTarget(filtered_source);
+		icp.align(result, targetInSource.matrix().cast<float>());
+	#endif
 
 	// Check if ICP was successful (kind of...)
 	if(!icp.hasConverged() || icp.getFitnessScore(config.max_correspondence_distance) > config.max_fitness_score)
@@ -124,13 +125,11 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	}
 	
 	// Get estimated transform
-	Eigen::Isometry3f tf_matrix(icp.getFinalTransformation());
-	Transform icp_result = Transform(tf_matrix) * guess;
-
-	// Transform back to robot frame
-	TransformWithCovariance twc;
-	twc.transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
-	twc.covariance = Covariance::Identity();
+	Transform icp_result =  Transform(icp.getFinalTransformation().cast<double>());
+	#if PCL_VERSION_COMPARE(<, 1, 8, 1)
+		icp_result = targetInSource * icp_result;
+	#endif
+	TransformWithCovariance twc(icp_result, Covariance::Identity());
 	return twc;
 }
 
@@ -153,7 +152,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			throw BadMeasurementType();
 		}
 		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), (it->corrected_pose * pcl->getSensorPose()));
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->corrected_pose);
 		*accu += *tempCloud;
 	}
 	return accu;
