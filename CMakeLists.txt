@@ -8,7 +8,9 @@ list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 add_definitions(-std=c++11)
 
 if(PCL_WITH_VIEWPOINT)
-	add_definitions(-DPCL_WITH_VIEWPOINT)
+	add_definitions(-DUSE_PCL_WITH_VIEWPOINT=1)
+else()
+	add_definitions(-DUSE_PCL_WITH_VIEWPOINT=0)
 endif()
 
 set(BUILD_SHARED_LIBS ON)
