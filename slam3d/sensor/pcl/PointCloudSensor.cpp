@@ -64,6 +64,10 @@ Transform doICP(PointCloud::Ptr source,
 	icp.setMaximumOptimizerIterations(config.maximum_optimizer_iterations);
 	icp.setRotationEpsilon(config.rotation_epsilon);
 	
+	// Since we want as a result the pose of the target PC in the source PC we need to align the target with respect to the source.
+	// In the world of PCL ICP the InputTarget is the model PC and the InputSource is the measurement PC that will
+	// be aligned with respect to the model.
+
 	PointCloud result;
 	icp.setInputSource(target);
 	icp.setInputTarget(source);
@@ -232,7 +236,7 @@ PointCloud::Ptr PointCloudSensor::getAccumulatedCloud(const VertexObjectList& ve
 			throw BadMeasurementType();
 		}
 		
-		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), (it->correctedPose * pcl->getSensorPose()));
+		PointCloud::Ptr tempCloud = transform(pcl->getPointCloud(), it->correctedPose);
 		*accu += *tempCloud;
 	}
 	return accu;
@@ -248,15 +252,11 @@ Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectL
 	return m;
 }
 
-
 Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& source,
                                                    const Measurement::Ptr& target,
                                                    const std::string& label,
-                                                   const Transform& odometry, bool loop)
+                                                   const Transform& targetInSource, bool loop)
 {
-	// Transform guess in sensor frame
-	Transform guess = source->getInverseSensorPose() * odometry * target->getSensorPose();
-	
 	// Cast to this sensors measurement type
 	PointCloudMeasurement::Ptr sourceCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(source);
 	PointCloudMeasurement::Ptr targetCloud = boost::dynamic_pointer_cast<PointCloudMeasurement>(target);
@@ -266,6 +266,8 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 		throw BadMeasurementType();
 	}
 	
+	Transform guess = targetInSource;
+
 	// For large loops, refine guess by a coarse ICP
 	if(loop)
 	{

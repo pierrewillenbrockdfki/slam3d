@@ -32,6 +32,7 @@
 
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
+#include <pcl/common/transforms.h>
 
 #include <boost/serialization/serialization.hpp>
 #include <boost/serialization/vector.hpp>
@@ -66,11 +67,15 @@ namespace slam3d
 		                      const Transform& p, const boost::uuids::uuid id = boost::uuids::nil_uuid())
 		: Measurement(r, s, p, id)
 		{
-			mPointCloud = cloud;
-
 			// PCL header should contain microseconds
 			mStamp.tv_sec  = cloud->header.stamp / 1000000;
 			mStamp.tv_usec = cloud->header.stamp % 1000000;
+
+			// save cloud in body frame
+			mPointCloud.reset(new PointCloud);
+			pcl::transformPointCloud(*cloud, *mPointCloud, mSensorPose.matrix());
+			mPointCloud->sensor_origin_.head<3>() = mSensorPose.translation().cast<float>();
+			mPointCloud->sensor_orientation_ = mSensorPose.rotation().cast<float>();
 		}
 
 		/**
