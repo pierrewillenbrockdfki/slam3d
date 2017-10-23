@@ -12,7 +12,7 @@
 
 namespace slam3d
 {
-#ifdef PCL_WITH_VIEWPOINT
+#if USE_PCL_WITH_VIEWPOINT
 	typedef pcl::PointWithViewpoint PointType;
 #else
 	typedef pcl::PointXYZ PointType;
