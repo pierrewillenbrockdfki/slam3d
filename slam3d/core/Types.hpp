@@ -98,6 +98,16 @@ namespace slam3d
 		}
 		
 	protected:
+		Measurement(const boost::uuids::uuid& id = boost::uuids::nil_uuid())
+		{
+			if(id.is_nil())
+				mUniqueId = boost::uuids::random_generator()();
+			else
+				mUniqueId = id;
+			mSensorPose = Transform::Identity();
+			mInverseSensorPose = Transform::Identity();
+		}
+
 		timeval mStamp;
 		std::string mRobotName;
 		std::string mSensorName;
