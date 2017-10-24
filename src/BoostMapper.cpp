@@ -229,6 +229,8 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		}
 	}
 
+	collectEdgeCandidates(newVertex);
+
 	// Overall last vertex
 	mLastVertex = newVertex;
 	mLastOdometricPose = odometry;
@@ -251,7 +253,6 @@ Vertex BoostMapper::addVertex(Measurement::Ptr m, const TransformWithCovariance 
 	// Add it to the indexes, so we can find it by its id and uuid
 	mIndexMap.insert(IndexMap::value_type(id, newVertex));
 	mVertexIndex.insert(UuidMap::value_type(m->getUniqueId(), newVertex));
-	collectEdgeCandidates(newVertex);
 	
 	// Add it to the SLAM-Backend for incremental optimization
 	if(mSolver)
@@ -352,6 +353,7 @@ void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, c
 	TransformWithCovariance pose = mPoseGraph[source].corrected_pose * TransformWithCovariance(tf, cov);
 	Vertex target = addVertex(m, pose);
 	addEdge(source, target, tf, cov, sensor, "ext");
+	collectEdgeCandidates(target);
 }
 
 void BoostMapper::addExternalConstraint(boost::uuids::uuid s, boost::uuids::uuid t, const Transform& tf, const Covariance& cov, const std::string& sensor)
@@ -449,7 +451,8 @@ void BoostMapper::collectEdgeCandidates(Vertex vertex)
 	linked_vertices.insert(vertex);
 	for(;out_it != out_end; ++out_it)
 	{
-		linked_vertices.insert(boost::target(*out_it, mPoseGraph));
+		if(mPoseGraph[*out_it].label == "seq" || mPoseGraph[*out_it].label == "loop")
+			linked_vertices.insert(boost::target(*out_it, mPoseGraph));
 	}
 
 	std::multiset<LinkCandidate> new_candidates;
