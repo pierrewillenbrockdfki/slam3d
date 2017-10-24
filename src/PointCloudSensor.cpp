@@ -126,6 +126,9 @@ TransformWithCovariance PointCloudSensor::calculateTransform(Measurement::Ptr so
 	
 	// Get estimated transform
 	Transform icp_result =  Transform(icp.getFinalTransformation().cast<double>());
+	#if PCL_VERSION_COMPARE(<, 1, 8, 1)
+		icp_result = targetInSource * icp_result;
+	#endif
 	// Assume the uncertainty of every successful ICP result to be equal for now
 	Covariance cov;
 	cov << Eigen::Matrix3d(Eigen::Map<Eigen::Vector3d>(config.translation_std).cwiseAbs2().asDiagonal()), Eigen::Matrix3d::Zero(),
