@@ -373,17 +373,20 @@ void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orienta
 
 TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* sensor)
 {
-	if(mPoseGraph[target].measurement->getSensorName() != sensor->getName())
+        const auto &sourceEdge(mPoseGraph[source]);
+        const auto &targetEdge(mPoseGraph[target]);
+    
+	if(targetEdge.measurement->getSensorName() != sensor->getName())
 	{
-		throw InvalidEdge(mPoseGraph[source].index, mPoseGraph[target].index);
+		throw InvalidEdge(sourceEdge.index, targetEdge.index);
 	}
 	
 	// Create virtual measurement for source node
-	TransformWithCovariance sourcePose = mPoseGraph[source].corrected_pose;
-	TransformWithCovariance targetPose = mPoseGraph[target].corrected_pose;
+	TransformWithCovariance sourcePose = sourceEdge.corrected_pose;
+	TransformWithCovariance targetPose = targetEdge.corrected_pose;
 	
-	Measurement::Ptr source_m = mPoseGraph[source].measurement;
-	Measurement::Ptr target_m = mPoseGraph[target].measurement;
+	Measurement::Ptr source_m = sourceEdge.measurement;
+	Measurement::Ptr target_m = targetEdge.measurement;
 	
 	if(mPatchBuildingRange > 0)
 	{
@@ -397,7 +400,7 @@ TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* 
 	TransformWithCovariance twc = sensor->calculateTransform(source_m, target_m, twc_coarse.getTransform());
 
 	// Create new edge and return the transform
-	addEdge(source, target, twc.getTransform(), twc.getCovariance(), sensor->getName(), "loop");
+// 	addEdge(source, target, twc.getTransform(), twc.getCovariance(), sensor->getName(), "loop");
 	return twc;
 }
 
@@ -621,21 +624,41 @@ unsigned BoostMapper::linkCandidates(unsigned int num)
 {
 	unsigned linked = 0;
 	unsigned link_attempts = 0;
+	std::vector<std::pair<LinkCandidate, TransformWithCovariance>> itemsWithResult;
 	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
 	while(link_attempts < num && candidate != candidates.end())
 	{
+		itemsWithResult.push_back(std::make_pair(*candidate, TransformWithCovariance()));
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
+        
+	#pragma omp parallel for
+	for(size_t i = 0; i < itemsWithResult.size(); i++)
+	{
+		std::pair<LinkCandidate, TransformWithCovariance> &res(itemsWithResult[i]);
 		try
 		{
-			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % candidate->priority).str());
-			link(candidate->source, candidate->target, candidate->sensor);
-			linked++;
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
+			res.second = link(res.first.source, res.first.target, res.first.sensor);
+			#pragma omp critical(linkUpdate)
+			{
+				linked++;
+			}
 		}
 		catch(NoMatch &e)
 		{
-			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % candidate->source % candidate->target % e.what()).str());
+			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
+			res.second.invalidateTransform();
 		}
-		candidate = candidates.erase(candidate);
-		link_attempts++;
+	}
+	
+	for(std::pair<LinkCandidate, TransformWithCovariance> &res : itemsWithResult)
+	{
+		if(res.second.hasValidTransform())
+		{
+			addEdge(res.first.source, res.first.target, res.second.getTransform(), res.second.getCovariance(), res.first.sensor->getName(), "loop");
+		}
 	}
 	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
 	return linked;
