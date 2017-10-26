@@ -289,21 +289,54 @@ unsigned ScanSensor::linkCandidates(unsigned int num)
 {
 	unsigned linked = 0;
 	unsigned link_attempts = 0;
+	std::vector<std::pair<LinkCandidate, Constraint::Ptr>> itemsWithResult;
 	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
 	while(link_attempts < num && candidate != candidates.end())
 	{
+		itemsWithResult.push_back(std::make_pair(*candidate, Constraint::Ptr()));
+		// Add a placeholder before starting the computation
+		mMapper->getGraph()->addTentativeConstraint(candidate->source, candidate->target, mName, "loop");
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
+
+	#pragma omp parallel for
+	for(size_t i = 0; i < itemsWithResult.size(); i++)
+	{
+		std::pair<LinkCandidate, Constraint::Ptr> &res(itemsWithResult[i]);
 		try
 		{
-			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % candidate->priority).str());
-			link(candidate->source, candidate->target, "loop");
-			linked++;
+			/* unrolled link() */
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
+
+			// We have no guess, so we use the current relative pose from the graph
+			TransformWithCovariance guess = mMapper->getGraph()->getTransform(res.first.source, res.first.target);
+
+			// Build local patches around source and target
+			Measurement::Ptr source_m = buildPatch(res.first.source);
+			Measurement::Ptr target_m = buildPatch(res.first.target);
+
+			// Create the relative pose constraint
+			res.second = createConstraint(source_m, target_m, "loop", guess, true);
+
+			#pragma omp critical(linkUpdate)
+			{
+				linked++;
+			}
 		}
 		catch(NoMatch &e)
 		{
-			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % candidate->source % candidate->target % e.what()).str());
+			mLogger->message(WARNING, (boost::format("Failed to link vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
 		}
-		candidate = candidates.erase(candidate);
-		link_attempts++;
+	}
+
+	for(std::pair<LinkCandidate, Constraint::Ptr> &res : itemsWithResult)
+	{
+		if(res.second)
+		{
+			mMapper->getGraph()->removeConstraint(res.first.source, res.first.target, mName);
+			mMapper->getGraph()->addConstraint(res.first.source, res.first.target, res.second);
+		}
 	}
 	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
 	return linked;
