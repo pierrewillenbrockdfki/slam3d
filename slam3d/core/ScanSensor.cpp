@@ -315,21 +315,42 @@ unsigned ScanSensor::linkCandidates(unsigned int num)
 {
 	unsigned linked = 0;
 	unsigned link_attempts = 0;
+	std::vector<std::pair<LinkCandidate, TransformWithCovariance>> itemsWithResult;
 	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
 	while(link_attempts < num && candidate != candidates.end())
 	{
+		itemsWithResult.push_back(std::make_pair(*candidate, TransformWithCovariance()));
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
+
+	#pragma omp parallel for
+	for(size_t i = 0; i < itemsWithResult.size(); i++)
+	{
+		std::pair<LinkCandidate, TransformWithCovariance> &res(itemsWithResult[i]);
 		try
 		{
-			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % candidate->priority).str());
-			//closeLoop(candidate->source, candidate->target);
-			linked++;
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
+			//res.second = closeLoop(res.first.source, res.first.target);
+			#pragma omp critical(linkUpdate)
+			{
+				linked++;
+			}
 		}
 		catch(NoMatch &e)
 		{
-			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % candidate->source % candidate->target % e.what()).str());
+			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
+			res.second.invalidateTransform();
 		}
-		candidate = candidates.erase(candidate);
-		link_attempts++;
+	}
+
+	for(std::pair<LinkCandidate, TransformWithCovariance> &res : itemsWithResult)
+	{
+		if(res.second.hasValidTransform())
+		{
+			SE3Constraint::Ptr se3(new SE3Constraint(mName, "loop", res.second));
+			mMapper->getGraph()->addConstraint(res.first.source, res.first.target, se3);
+		}
 	}
 	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
 	return linked;

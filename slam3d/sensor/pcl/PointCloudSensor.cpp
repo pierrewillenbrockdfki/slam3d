@@ -297,6 +297,38 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 	return Constraint::Ptr(new SE3Constraint(mName, label, twc));
 }
 
+/*
+TransformWithCovariance PointCloudSensor::closeLoop(IdType source_id, IdType target_id)
+{
+	VertexObject source = mMapper->getGraph()->getVertex(source_id);
+	VertexObject target = mMapper->getGraph()->getVertex(target_id);
+	const auto &sourceEdge(source);
+	const auto &targetEdge(target);
+
+	if(sourceEdge.measurement->getSensorName() != mName || targetEdge.measurement->getSensorName() != mName)
+	{
+		throw InvalidEdge(sourceEdge.index, targetEdge.index);
+	}
+
+	Measurement::Ptr source_m = buildPatch(source_id);
+	Measurement::Ptr target_m = buildPatch(target_id);
+
+	// Estimate the transform from source to target
+	TransformWithCovariance guess = mMapper->getGraph()->getTransform(source_id, target_id);
+	TransformWithCovariance twc_coarse = calculateTransform(source_m, target_m, guess, true);
+	TransformWithCovariance twc = calculateTransform(source_m, target_m, twc_coarse);
+
+	// Create new edge and return the transform
+	if(!twc.isValid())
+	{
+		throw NoMatch("ICP result is not valid");
+	}
+//	SE3Constraint::Ptr se3(new SE3Constraint(mName, "loop", twc));
+//	mMapper->getGraph()->addConstraint(source_id, target_id, se3);
+	return twc;
+}
+*/
+
 PointCloud::Ptr PointCloudSensor::buildMap(const VertexObjectList& vertices) const
 {
 	Clock c;
