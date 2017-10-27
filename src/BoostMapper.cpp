@@ -245,10 +245,11 @@ Vertex BoostMapper::addVertex(Measurement::Ptr m, const TransformWithCovariance 
 	boost::format v_name("%1%:%2%(%3%)");
 	v_name % m->getRobotName() % m->getSensorName() % id;
 	Vertex newVertex = boost::add_vertex(mPoseGraph);
-	mPoseGraph[newVertex].index = id;
-	mPoseGraph[newVertex].label = v_name.str();
-	mPoseGraph[newVertex].corrected_pose = corrected;
-	mPoseGraph[newVertex].measurement = m;
+        VertexObject &newVObj(mPoseGraph[newVertex]);
+	newVObj.index = id;
+	newVObj.label = v_name.str();
+	newVObj.corrected_pose = corrected;
+	newVObj.measurement = m;
 
 	// Add it to the indexes, so we can find it by its id and uuid
 	mIndexMap.insert(IndexMap::value_type(id, newVertex));
