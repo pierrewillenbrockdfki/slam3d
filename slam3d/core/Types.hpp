@@ -137,7 +137,7 @@ namespace slam3d
 		Transform mInverseSensorPose;
 	};
 	
-	enum ConstraintType {TENTATIVE, SE3, GRAVITY, POSITION, ORIENTATION};
+	enum ConstraintType {TENTATIVE, SE3, GRAVITY, POSITION, ORIENTATION, Gravity};
 	
 	/**
 	 * @class Constraint
@@ -188,6 +188,26 @@ namespace slam3d
 		
 	};
 	
+	class ConstraintGravity : public Constraint
+	{
+	public:
+		typedef boost::shared_ptr<ConstraintGravity> Ptr;
+
+	public:
+		ConstraintGravity(const std::string& sensor, const std::string& label, const Eigen::Quaterniond& orientation, double var)
+		: Constraint(sensor, label), mOrientation(orientation), mVar(var) {}
+
+		ConstraintType getType() { return Gravity; }
+		const char* getTypeName() { return "Gravity"; }
+
+		const Eigen::Quaterniond& getOrientation() const { return mOrientation; }
+		double getVar() const { return mVar; }
+
+	protected:
+		Eigen::Quaterniond mOrientation;
+		double mVar;
+	};
+
 	/**
 	 * @class GravityConstraint
 	 * @brief 

@@ -236,6 +236,12 @@ namespace slam3d
 		virtual void addConstraint(IdType source,
 		                           IdType target,
 		                           Constraint::Ptr constraint);
+		
+		/**
+		 * @brief Adds a new edge prior stabilizing the orientation based
+		 *  on the gravity vector.
+		 */
+		virtual void addEdgePrioir(IdType vertex_id, Constraint::Ptr c) = 0;
 
 		/**
 		 * @brief Remove a constraint (edge) from a specific sensor between two vertices in the graph.

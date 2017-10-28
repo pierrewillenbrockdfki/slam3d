@@ -3,6 +3,7 @@ add_library(solver-g2o SHARED
 	edge_position_prior.cpp
 	edge_orientation_prior.cpp
 	G2oSolver.cpp
+	EdgeGravityPrior.cpp
 )
 
 target_include_directories(solver-g2o

@@ -45,6 +45,12 @@ namespace slam3d
 		~BoostGraph();
 
 		/**
+		 * @brief Adds a new edge prior stabilizing the orientation based
+		 *  on the gravity vector.
+		 */
+		void addEdgePrioir(IdType vertex_id, Constraint::Ptr c);
+
+		/**
 		 * @brief Start the backend optimization process.
 		 * @details Requires that a Solver has been set with setSolver.
 		 * @param iterations maximum number of iteration steps

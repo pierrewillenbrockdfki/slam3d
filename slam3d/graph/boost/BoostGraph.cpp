@@ -91,6 +91,24 @@ void BoostGraph::addEdge(const EdgeObject& e)
 	}
 }
 
+void BoostGraph::addEdgePrioir(IdType vertex_id, Constraint::Ptr c)
+{
+	Edge unary_edge;
+	bool inserted;
+	Vertex vertex = mIndexMap[vertex_id];
+	boost::tie(unary_edge, inserted) = boost::add_edge(vertex, vertex, mPoseGraph);
+
+	mPoseGraph[unary_edge].source = vertex_id;
+	mPoseGraph[unary_edge].target = vertex_id;
+	mPoseGraph[unary_edge].constraint = c;
+
+	if(mSolver)
+	{
+		mSolver->addGravityConstraint(vertex_id, c);
+	}
+	mLogger->message(INFO, (boost::format("Created prior edge for node %1%.") % vertex_id).str());
+}
+
 void BoostGraph::removeEdge(IdType source, IdType target, const std::string& sensor)
 {
 	boost::remove_edge(getEdgeIterator(source, target, sensor), mPoseGraph);

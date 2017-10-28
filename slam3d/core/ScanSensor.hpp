@@ -177,6 +177,7 @@ namespace slam3d
 		 */
 		void useOdometryHeading(bool use = true) {mUseOdometryHeading = use;}
 
+		void addOdometryRollPitchPrior(bool b) {mAddOdometryRollPitchPrior = b;}
 	private:
 		Solver* mPatchSolver;
 		std::mutex mPatchSolverMutex;
@@ -193,5 +194,6 @@ namespace slam3d
 		Odometry* mOdometry;
 		bool mAddOdometryEdges;
 		bool mUseOdometryHeading;
+		bool mAddOdometryRollPitchPrior;
 	};
 }

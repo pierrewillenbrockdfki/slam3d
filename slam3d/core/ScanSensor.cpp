@@ -100,9 +100,12 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 	{
 		TransformWithCovariance currentPose = TransformWithCovariance::Identity();
 		// Add real vertex and link it to root
+		Covariance<6> root_cov = 0.00001 * Covariance<6>::Identity();
 		if(mUseOdometryHeading)
 		{
 			currentPose.orientation = Eigen::Quaterniond(odom.linear());
+			Covariance<6> odom_cov = mOdometry->calculateCovariance(odom);
+			root_cov.block(3,3,2,2) = odom_cov.block(3,3,2,2);
 		}
 		mLastVertex = mMapper->addMeasurement(m);
 		mMapper->getGraph()->setCorrectedPose(mLastVertex, currentPose);
@@ -110,7 +113,7 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 		mLogger->message(INFO, "Added first node to the graph.");
 		if(mMapper->getGraph()->getVerticesFromSensor(mName).size() == 1)
 		{
-			SE3Constraint::Ptr se3(new SE3Constraint("none", "root-link", TransformWithCovariance(currentPose.getTransform(), 0.00001 * Covariance<6>::Identity())));
+			SE3Constraint::Ptr se3(new SE3Constraint("none", "root-link", TransformWithCovariance(currentPose.getTransform(), root_cov)));
 			mMapper->getGraph()->addConstraint(0, mLastVertex, se3);
 		}
 		return true;
@@ -138,6 +141,14 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 		if(!checkMinDistance(mLastTransform.getTransform()))
 			return false;
 		newVertex = mMapper->addMeasurement(m);
+	}
+
+	// add roll pitch prior
+	if(mOdometry && mAddOdometryRollPitchPrior)
+	{
+		Covariance<6> odom_cov = mOdometry->calculateCovariance(odom);
+		ConstraintGravity::Ptr gc(new ConstraintGravity("Gravity", "gravity", Eigen::Quaterniond(odom.rotation()), pow(0.5 * (sqrt(odom_cov(3,3)) + sqrt(odom_cov(4,4))), 2.0)));
+		mMapper->getGraph()->addEdgePrioir(newVertex, gc);
 	}
 
 	Measurement::Ptr source = mMapper->getGraph()->getMeasurement(mLastVertex);

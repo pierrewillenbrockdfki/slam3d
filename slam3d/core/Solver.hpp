@@ -156,7 +156,20 @@ namespace slam3d
 				throw std::runtime_error(msg.str());
 			}
 		}
-		
+
+		void addGravityConstraint(IdType vertex, Constraint::Ptr c) {
+			switch(c->getType())
+			{
+			case Gravity:
+				addGravityConstraint(vertex, boost::static_pointer_cast<ConstraintGravity>(c));
+				break;
+			default:
+				std::ostringstream msg;
+				msg << "Edge with type " << c->getTypeName() << " is not available in G2oSolver!";
+				mLogger->message(ERROR, msg.str().c_str());
+			}
+		}
+
 		/**
 		 * @brief Adds a SE3 edge between two vertices in the graph.
 		 * @details The source and target vertices have to be added before the edge.
@@ -173,6 +186,11 @@ namespace slam3d
 		 * @param grav constraint describing the measured direction of gravity
 		 */
 		virtual void addEdgeGravity(IdType vertex, GravityConstraint::Ptr grav) = 0;
+
+		/**
+		 * @brief Adds a prior constraint modeling the gravity vector of the given vertex.
+		 */
+		virtual void addGravityConstraint(IdType vertex_id, ConstraintGravity::Ptr gc) = 0;
 		
 		/**
 		 * @brief Adds a position edge to a vertex in the graph.

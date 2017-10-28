@@ -27,6 +27,7 @@
 #include "edge_direction_prior.h"
 #include "edge_position_prior.h"
 #include "edge_orientation_prior.h"
+#include "EdgeGravityPrior.hpp"
 
 #include <g2o/core/sparse_optimizer.h>
 #include <g2o/core/block_solver.h>
@@ -152,6 +153,25 @@ void G2oSolver::addEdgeOrientation(IdType vertex, OrientationConstraint::Ptr ori
 	
 	mInt->optimizer.addEdge(prior);
 	mInt->newEdges.insert(prior);
+}
+
+void G2oSolver::addGravityConstraint(IdType vertex_id, ConstraintGravity::Ptr gc)
+{
+	g2o::OptimizableGraph::Vertex* v = mInt->optimizer.vertex(vertex_id);
+	if(v == NULL)
+		throw UnknownVertex(vertex_id);
+
+	EdgeGravityPrior* constraint = new EdgeGravityPrior();
+	constraint->vertices()[0] = v;
+	constraint->setMeasurement(gc->getOrientation().inverse() * Eigen::Vector3d::UnitZ());
+	Eigen::Matrix<double,1,1> information;
+	information << 1. / gc->getVar();
+	constraint->setInformation(information);
+	if(mInt->robustKernel)
+		constraint->setRobustKernel(mInt->robustKernel);
+
+	mInt->optimizer.addEdge(constraint);
+	mInt->newEdges.insert(constraint);
 }
 
 void G2oSolver::setFixed(IdType id)

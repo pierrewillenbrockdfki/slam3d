@@ -47,6 +47,7 @@ namespace slam3d
 		void addEdgeGravity(IdType vertex, GravityConstraint::Ptr grav);
 		void addEdgePosition(IdType vertex, PositionConstraint::Ptr pos);
 		void addEdgeOrientation(IdType vertex, OrientationConstraint::Ptr orient);
+		void addGravityConstraint(IdType vertex_id, ConstraintGravity::Ptr gc);
 		void setFixed(IdType id);
 		bool compute(unsigned iterations);
 		void clear();
