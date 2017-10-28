@@ -314,6 +314,8 @@ namespace slam3d
 		 */
 		VertexObjectList getNearbyVertices(const Transform &tf, float radius) const;
 
+		void addOdometryRollPitchPrior(bool b) {mAddOdometryRollPitchPrior = b;}
+
 		/**
 		 * @brief Gets the index of the vertex with the given Measurement
 		 * @param id uuid of a measurement
@@ -468,6 +470,7 @@ namespace slam3d
 
 		// Parameters
 		bool mFixNext;
+		bool mAddOdometryRollPitchPrior;
 		bool mOptimized;
 		unsigned mConstraintsAdded;
 	};

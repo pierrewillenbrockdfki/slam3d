@@ -50,6 +50,7 @@ namespace slam3d
 		void addEdgeGravity(IdType vertex, GravityConstraint::Ptr grav);
 		void addEdgePosition(IdType vertex, PositionConstraint::Ptr pos);
 		void addEdgeOrientation(IdType vertex, OrientationConstraint::Ptr orient);
+		void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov);
 		void setFixed(IdType id);
 		bool compute(unsigned iterations);
 		void clear();

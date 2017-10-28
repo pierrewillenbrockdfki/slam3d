@@ -37,6 +37,7 @@ Graph::Graph(Logger* log)
 	mFixNext = false;
 	mOptimized = false;
 	mConstraintsAdded = 0;
+	mAddOdometryRollPitchPrior = true;
 }
 
 Graph::~Graph()

@@ -176,6 +176,16 @@ namespace slam3d
 	private:
 		void collectEdgeCandidates(Vertex new_vertex);
 
+		/**
+		 * @brief Adds a new edge prior stabilizing the orientation based
+		 *  on the gravity vector.
+		 */
+		void addEdgePrioir(Vertex vertex,
+						const Eigen::Quaterniond& orientation,
+						const Eigen::Matrix2d& cov,
+						const std::string &sensor,
+						const std::string &label);
+
 		// The boost graph object
 		AdjacencyGraph mPoseGraph;
 		

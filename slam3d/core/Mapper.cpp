@@ -99,6 +99,28 @@ IdType Mapper::addMeasurement(Measurement::Ptr m)
 		}
 	}
 	
+	// add roll pitch prior
+	if(mOdometry && mLastIndex && mAddOdometryRollPitchPrior)
+	{
+		// Get the odometric pose for this measurement
+		Transform odometry = Transform::Identity();
+		if(mOdometry)
+		{
+			try
+			{
+				odometry = mOdometry->getOdometricPose(m->getTimestamp());
+			}catch(OdometryException &e)
+			{
+				mLogger->message(ERROR, "Could not get Odometry data!");
+				return false;
+			}
+		}
+		Covariance odom_cov = mOdometry->calculateCovariance(odometry);
+		addEdgePrioir(mLastIndex, Eigen::Quaterniond(odometry.rotation()), odom_cov.block(3,3,2,2), "Gravity", "gravity");
+	}
+
+	collectEdgeCandidates(mLastIndex);
+
 	// Return the new vertex index
 	return mLastIndex;
 }
@@ -116,7 +138,6 @@ void Mapper::addExternalMeasurement(Measurement::Ptr m, boost::uuids::uuid s, co
 	IdType target = mGraph->addVertex(m, pose);
 	SE3Constraint::Ptr se3(new SE3Constraint(sensor, transform, information));
 	mGraph->addConstraint(source, target, se3);
-	collectEdgeCandidates(target);
 }
 
 void Mapper::addExternalConstraint(boost::uuids::uuid s, boost::uuids::uuid t, const Transform& transform,

@@ -166,6 +166,11 @@ namespace slam3d
 		 * @param se3 constraint describing a relative pose between two vertices
 		 */
 		virtual void addEdgeSE3(IdType source, IdType target, SE3Constraint::Ptr se3) = 0;
+
+		/**
+		 * @brief Adds a prior constraint modeling the gravity vector of the given vertex.
+		 */
+		virtual void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov) = 0;
 		
 		/**
 		 * @brief Adds a gravity edge to a vertex in the graph.

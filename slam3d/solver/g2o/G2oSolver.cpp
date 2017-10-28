@@ -37,6 +37,7 @@
 #include <g2o/core/robust_kernel_impl.h>
 
 #include <boost/format.hpp>
+#include "EdgeGravityPrior.hpp"
 
 using namespace slam3d;
 
@@ -152,6 +153,24 @@ void G2oSolver::addEdgeOrientation(IdType vertex, OrientationConstraint::Ptr ori
 	
 	mInt->optimizer.addEdge(prior);
 	mInt->newEdges.insert(prior);
+}
+
+void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov)
+{
+	boost::unique_lock<boost::mutex> guard(mMutex);
+	g2o::OptimizableGraph::Vertex* v = mOptimizer.vertex(vertex_id);
+	if(v == NULL)
+		throw UnknownVertex(vertex_id);
+
+	EdgeGravityPrior* constraint = new EdgeGravityPrior();
+	constraint->vertices()[0] = v;
+	constraint->setMeasurement(orientation.inverse() * Eigen::Vector3d::UnitZ());
+	constraint->setInformation(cov.inverse());
+	if(mRobustKernel)
+		constraint->setRobustKernel(mRobustKernel);
+
+	mOptimizer.addEdge(constraint);
+	mNewEdges.insert(constraint);
 }
 
 void G2oSolver::setFixed(IdType id)

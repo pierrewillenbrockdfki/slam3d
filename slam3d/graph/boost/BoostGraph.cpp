@@ -89,6 +89,28 @@ void BoostGraph::removeEdge(IdType source, IdType target, const std::string& sen
 	boost::remove_edge(getEdgeIterator(source, target, sensor), mPoseGraph);
 }
 
+void BoostGraph::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov, const std::string& sensor, const std::string& label)
+{
+	Edge unary_edge;
+	bool inserted;
+	boost::tie(unary_edge, inserted) = boost::add_edge(vertex, vertex, mPoseGraph);
+
+	unsigned id = mPoseGraph[vertex].index;
+	mPoseGraph[unary_edge].transform = Transform(orientation);
+	mPoseGraph[unary_edge].covariance = Covariance::Identity();
+	mPoseGraph[unary_edge].covariance.block(3,3,2,2) = cov;
+	mPoseGraph[unary_edge].sensor = sensor;
+	mPoseGraph[unary_edge].label = label;
+	mPoseGraph[unary_edge].source = id;
+	mPoseGraph[unary_edge].target = id;
+
+	if(mSolver)
+	{
+		mSolver->addGravityConstraint(id, orientation, cov);
+	}
+	mLogger->message(INFO, (boost::format("Created '%3%' prior edge for node %1% (from %2%).") % id % sensor % label).str());
+}
+
 VertexObjectList BoostGraph::getVerticesFromSensor(const std::string& sensor) const
 {
 	VertexObjectList objectList;

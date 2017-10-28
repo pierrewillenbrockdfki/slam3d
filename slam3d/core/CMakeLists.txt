@@ -5,6 +5,7 @@ add_library(core SHARED
 	ScanSensor.cpp
 	Types.cpp
 	TransformWithCovariance.cpp
+	EdgeGravityPrior.cpp
 )
 
 target_include_directories(core
