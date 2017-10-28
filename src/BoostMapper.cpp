@@ -149,16 +149,19 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 	{
 		// Add real vertex and link it to root
 		Vertex root = mIndexMap.at(0);
+		Covariance root_cov = 0.00001 * Covariance::Identity();
 		if(mUseOdometryHeading)
 		{
 			mCurrentPose.orientation = Eigen::Quaterniond(odometry.linear());
+			Covariance odom_cov = mOdometry->calculateCovariance(odometry);
+			root_cov.block(3,3,2,2) = odom_cov.block(3,3,2,2);
 		}
 		mLastVertex = addVertex(m, mCurrentPose);
 		mLastOdometricPose = odometry;
 		mLogger->message(INFO, "Added first node to the graph.");
 		if(getVertexObjectsFromSensor(sensor->getName()).size() == 1)
 		{
-			addEdge(root, mLastVertex, mCurrentPose.getTransform(), 0.00001 * Covariance::Identity(), "none", "root-link");
+			addEdge(root, mLastVertex, mCurrentPose.getTransform(), root_cov, "none", "root-link");
 		}
 		mCurrentPose = TransformWithCovariance::Identity();
 		return true;
@@ -176,7 +179,7 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 			return false;
 	}
 	
-	if(mAddOdometryEdges)
+	if(mOdometry && mAddOdometryEdges)
 	{
 		// Add the vertex to the pose graph
 		newVertex = addVertex(m, orthogonalize(mPoseGraph[mLastVertex].corrected_pose * mCurrentPose));
@@ -227,6 +230,13 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 				% e.what()).str());
 			return false;
 		}
+	}
+
+	// add roll pitch prior
+	if(mOdometry && newVertex && mAddOdometryRollPitchPrior)
+	{
+		Covariance odom_cov = mOdometry->calculateCovariance(odometry);
+		addEdgePrioir(newVertex, Eigen::Quaterniond(odometry.rotation()), pow(0.5 * (sqrt(odom_cov(3,3)) + sqrt(odom_cov(4,4))), 2.0), "Gravity", "gravity");
 	}
 
 	collectEdgeCandidates(newVertex);
@@ -295,6 +305,27 @@ void BoostMapper::addEdge(Vertex source, Vertex target,
 		mSolver->addConstraint(source_id, target_id, t, c);
 	}
 	mLogger->message(INFO, (boost::format("Created '%4%' edge from node %1% to node %2% (from %3%).") % source_id % target_id % sensor % label).str());
+}
+
+void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orientation, double var, const std::string& sensor, const std::string& label)
+{
+	Edge unary_edge;
+	bool inserted;
+	boost::tie(unary_edge, inserted) = boost::add_edge(vertex, vertex, mPoseGraph);
+
+	unsigned id = mPoseGraph[vertex].index;
+	mPoseGraph[unary_edge].transform = Transform(orientation);
+	mPoseGraph[unary_edge].covariance = var * Covariance::Identity();
+	mPoseGraph[unary_edge].sensor = sensor;
+	mPoseGraph[unary_edge].label = label;
+	mPoseGraph[unary_edge].source = id;
+	mPoseGraph[unary_edge].target = id;
+
+	if(mSolver)
+	{
+		mSolver->addGravityConstraint(id, orientation, var);
+	}
+	mLogger->message(INFO, (boost::format("Created '%3%' prior edge for node %1% (from %2%).") % id % sensor % label).str());
 }
 
 TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* sensor)

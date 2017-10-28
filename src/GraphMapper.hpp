@@ -289,6 +289,8 @@ namespace slam3d
 		 */
 		void useOdometryHeading(bool use = true) {mUseOdometryHeading = use;}
 
+		void addOdometryRollPitchPrior(bool b) {mAddOdometryRollPitchPrior = b;}
+
 		/**
 		 * @brief Gets a vertex object by its given id. The id is given to each
 		 * vertex upon creation and then never changed. These id's are local and
@@ -368,6 +370,7 @@ namespace slam3d
 		bool mAddOdometryEdges;
 		unsigned mPatchBuildingRange;
 		bool mUseOdometryHeading;
+		bool mAddOdometryRollPitchPrior;
 		bool mOptimized;
 	};
 }

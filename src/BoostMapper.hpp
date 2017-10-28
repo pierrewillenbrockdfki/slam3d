@@ -213,6 +213,16 @@ namespace slam3d
 		             const std::string &label);
 
 		/**
+		 * @brief Adds a new edge prior stabilizing the orientation based
+		 *  on the gravity vector.
+		 */
+		void addEdgePrioir(Vertex vertex,
+						const Eigen::Quaterniond& orientation,
+						double var,
+						const std::string &sensor,
+						const std::string &label);
+
+		/**
 		 * @brief Establish a link between source and target using sensor.
 		 * @param source
 		 * @param target
