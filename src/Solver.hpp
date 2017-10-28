@@ -101,6 +101,11 @@ namespace slam3d
 		 * @param cov
 		 */
 		virtual void addConstraint(unsigned source, unsigned target, Transform tf, Covariance cov = Covariance::Identity()) = 0;
+
+		/**
+		 * @brief Adds a prior constraint modeling the gravity vector of the given vertex.
+		 */
+		virtual void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, double var) = 0;
 		
 		/**
 		 * @brief Fix the node with the given id, so it is not moved during optimization.
