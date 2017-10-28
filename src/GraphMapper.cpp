@@ -59,6 +59,7 @@ GraphMapper::GraphMapper(Logger* log)
 	mUseOdometryHeading = false;
 	mCurrentPose = TransformWithCovariance::Identity();
 	mOptimized = false;
+	mAddOdometryRollPitchPrior = true;
 }
 
 GraphMapper::~GraphMapper()
