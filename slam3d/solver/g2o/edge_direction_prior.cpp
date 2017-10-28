@@ -54,5 +54,17 @@ namespace g2o {
     Vector3 expect = state.inverse() * _reference;
     _error(0) = expect(0) - _measurement(0);
     _error(1) = expect(1) - _measurement(1);
+
+    /* above seems to work well for _reference == UnitZ, but how well does it
+     * work for _reference == UnitX?
+     */
+    /* error used by ENTERN
+    VertexSE3 *vertex = static_cast<VertexSE3*>(_vertices[0]);
+    Eigen::Quaterniond state(vertex->estimate().rotation());
+    MTK::S2<double> measurement(_measurement);
+    MTK::S2<double> expect(state.inverse() * _reference);
+    MTK::vectview<double, 2> error(_error.data());
+    expect.boxminus(error, measurement);
+    */
   }
 }
