@@ -26,16 +26,15 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger)
 	g2o::SparseOptimizerTerminateAction* terminateAction = new g2o::SparseOptimizerTerminateAction;
 	mOptimizer.addPostIterationAction(terminateAction);
 
-	mRobustKernel = new g2o::RobustKernelDCS();
-	mRobustKernel->setDelta(1.0);
-	
+	mRobustKernel = nullptr;
 	mInitialized = false;
 }
 
 G2oSolver::~G2oSolver()
 {
 	clear();
-	delete mRobustKernel;
+	if(mRobustKernel)
+		delete mRobustKernel;
 }
 
 void G2oSolver::addNode(unsigned id, const Transform& pose)
@@ -73,7 +72,8 @@ void G2oSolver::addConstraint(unsigned source, unsigned target, const Transform&
 	// Set the measurement (odometry distance between vertices)
 	constraint->setMeasurement(tf.cast<double>());            // slam3d::Transform  aka Eigen::Isometry3d
 	constraint->setInformation(cov.inverse().cast<double>()); // slam3d::Covariance aka Eigen::Matrix<double,6,6>
-	constraint->setRobustKernel(mRobustKernel);
+	if(mRobustKernel)
+		constraint->setRobustKernel(mRobustKernel);
 	
 	// Add the constraint to the optimizer
 	mOptimizer.addEdge(constraint);
@@ -92,7 +92,8 @@ void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaternion
 	Eigen::Matrix<double,1,1> information;
 	information << 1. / var;
 	constraint->setInformation(information);
-	constraint->setRobustKernel(mRobustKernel);
+	if(mRobustKernel)
+		constraint->setRobustKernel(mRobustKernel);
 
 	mOptimizer.addEdge(constraint);
 	mNewEdges.insert(constraint);
@@ -212,5 +213,12 @@ void G2oSolver::saveGraph(std::string filename)
 
 void G2oSolver::setDCSEpsilon(double epsilon)
 {
-	mRobustKernel->setDelta(epsilon);
+	if(epsilon > 0)
+	{
+		if(!mRobustKernel)
+			mRobustKernel = new g2o::RobustKernelDCS();
+
+		mRobustKernel->setDelta(epsilon);
+	}
+
 }
