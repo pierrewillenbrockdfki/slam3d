@@ -86,58 +86,7 @@ EdgeObjectList BoostMapper::getEdgeObjectsFromSensor(const std::string& sensor) 
 	return objectList;
 }
 
-void BoostMapper::buildNeighborIndex(const std::string& sensor)
-{
-	VertexList vertices = getVerticesFromSensor(sensor);
-	int numOfVertices = vertices.size();
-	flann::Matrix<float> points(new float[numOfVertices * 3], numOfVertices, 3);
-
-	IdType row = 0;
-	mNeighborMap.clear();
-	for(VertexList::iterator it = vertices.begin(); it < vertices.end(); ++it)
-	{
-		Transform::TranslationPart t = mPoseGraph[*it].corrected_pose.translation();
-		points[row][0] = t[0];
-		points[row][1] = t[1];
-		points[row][2] = t[2];
-		mNeighborMap.insert(IndexMap::value_type(row, *it));
-		row++;
-	}
-	
-	mNeighborIndex.buildIndex(points);
-}
-
-VertexList BoostMapper::getNearbyVertices(const Transform &tf, float radius)
-{
-	// Fill in the query point
-	flann::Matrix<float> query(new float[3], 1, 3);
-	Transform::ConstTranslationPart t = tf.translation();
-	query[0][0] = t[0];
-	query[0][1] = t[1];
-	query[0][2] = t[2];
-	mLogger->message(DEBUG, (boost::format("Doing NN search from (%1%, %2%, %3%) with radius %4%.")%t[0]%t[1]%t[2]%radius).str());
-	
-	// Find points nearby
-	std::vector< std::vector<int> > neighbors;
-	std::vector< std::vector<NeighborIndex::DistanceType> > distances;
-	int found = mNeighborIndex.radiusSearch(query, neighbors, distances, radius*radius, mSearchParams);
-	
-	// Write the result
-	VertexList result;
-	std::vector<int>::iterator it = neighbors[0].begin();
-	std::vector<NeighborIndex::DistanceType>::iterator d = distances[0].begin();
-	for(; it < neighbors[0].end(); ++it, ++d)
-	{
-		Vertex n = mNeighborMap[*it];
-		result.push_back(n);
-		mLogger->message(DEBUG, (boost::format(" - vertex %1% nearby (d = %2%)") % mPoseGraph[n].index % *d).str());
-	}
-	
-	mLogger->message(DEBUG, (boost::format("Neighbor search found %1% vertices nearby.") % found).str());
-	return result;
-}
-
-bool BoostMapper::optimize()
+bool BoostMapper::optimize(unsigned iterations)
 {
 	if(!mSolver)
 	{
@@ -146,7 +95,7 @@ bool BoostMapper::optimize()
 	}
 
 	// Optimize
-	if(!mSolver->compute())
+	if(!mSolver->compute(iterations))
 	{
 		return false;
 	}
