@@ -1,7 +1,7 @@
 #include "G2oSolver.hpp"
 
 #include <g2o/core/block_solver.h>
-#include <g2o/core/optimization_algorithm_gauss_newton.h>
+#include <g2o/core/optimization_algorithm_dogleg.h>
 #include <g2o/types/slam3d/types_slam3d.h>
 #include <g2o/solvers/cholmod/linear_solver_cholmod.h>
 #include <g2o/core/sparse_optimizer_terminate_action.h>
@@ -20,7 +20,8 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger)
 	SlamLinearSolver* linearSolver = new SlamLinearSolver();
 	linearSolver->setBlockOrdering(true);
 	g2o::BlockSolver_6_3* blockSolver = new g2o::BlockSolver_6_3(linearSolver);
-	mOptimizer.setAlgorithm(new g2o::OptimizationAlgorithmGaussNewton(blockSolver));
+	mOptimizer.setAlgorithm(new g2o::OptimizationAlgorithmDogleg(blockSolver));
+
 	
 	// Set the default terminate action
 	g2o::SparseOptimizerTerminateAction* terminateAction = new g2o::SparseOptimizerTerminateAction;
