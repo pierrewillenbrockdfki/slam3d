@@ -233,7 +233,7 @@ namespace slam3d
 		 * @details Requires that a Solver has been set with setSolver.
 		 * @return true if optimization was successful
 		 */
-		virtual bool optimize() = 0;
+		virtual bool optimize(unsigned iterations) = 0;
 		
 		/**
 		 * @brief Returns whether optimize() has been called since the last call to this.

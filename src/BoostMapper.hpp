@@ -106,7 +106,7 @@ namespace slam3d
 		 * @details Requires that a Solver has been set with setSolver.
 		 * @return true if optimization was successful
 		 */
-		bool optimize();
+		bool optimize(unsigned iterations = 100);
 		
 		/**
 		 * @brief Gets a vertex object by its given id.
