@@ -86,7 +86,7 @@ EdgeObjectList BoostMapper::getEdgeObjectsFromSensor(const std::string& sensor) 
 	return objectList;
 }
 
-bool BoostMapper::optimize()
+bool BoostMapper::optimize(unsigned iterations)
 {
 	if(!mSolver)
 	{
@@ -95,7 +95,7 @@ bool BoostMapper::optimize()
 	}
 
 	// Optimize
-	if(!mSolver->compute())
+	if(!mSolver->compute(iterations))
 	{
 		return false;
 	}

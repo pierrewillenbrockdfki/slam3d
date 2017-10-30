@@ -24,7 +24,7 @@ namespace slam3d
 		void addConstraint(unsigned source, unsigned target, const Transform& tf, const Covariance& cov);
 		void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, double var);
 		void setFixed(unsigned id);
-		bool compute();
+		bool compute(unsigned iterations);
 		void clear();
 		void saveGraph(std::string filename);
 		/**
