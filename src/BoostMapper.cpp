@@ -110,7 +110,7 @@ bool BoostMapper::optimize(unsigned iterations)
 		try
 		{
 			Vertex v = mIndexMap.at(id);
-			mPoseGraph[v].corrected_pose = tf;
+			mPoseGraph[v].corrected_pose = orthogonalize(tf);
 		}catch(std::out_of_range &e)
 		{
 			mLogger->message(ERROR, (boost::format("Vertex with id %1% does not exist!") % id).str());
@@ -329,10 +329,10 @@ void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orienta
 	mLogger->message(INFO, (boost::format("Created '%3%' prior edge for node %1% (from %2%).") % id % sensor % label).str());
 }
 
-TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, Sensor* sensor)
+TransformWithCovariance BoostMapper::link(Vertex source, Vertex target, const Sensor* sensor)
 {
-        const auto &sourceEdge(mPoseGraph[source]);
-        const auto &targetEdge(mPoseGraph[target]);
+	const auto &sourceEdge(mPoseGraph[source]);
+	const auto &targetEdge(mPoseGraph[target]);
     
 	if(targetEdge.measurement->getSensorName() != sensor->getName())
 	{
@@ -502,16 +502,19 @@ void BoostMapper::collectEdgeCandidates(Vertex vertex)
 			if(linked_vertices.find(*vertex_it) != linked_vertices.end())
 				continue;
 
-			float distance = sensor_it->second->computeDistance(v.measurement, v.corrected_pose,
-																mPoseGraph[*vertex_it].measurement,
-																mPoseGraph[*vertex_it].corrected_pose);
+			float distance = std::abs(sensor_it->second->computeDistance(v.measurement, v.corrected_pose,
+																		mPoseGraph[*vertex_it].measurement,
+																		mPoseGraph[*vertex_it].corrected_pose));
 			if(distance <= mNeighborRadius)
 			{
 				LinkCandidate candidate;
 				candidate.sensor = sensor_it->second;
 				candidate.source = vertex;
 				candidate.target = *vertex_it;
-				candidate.priority = -1. * distance;
+				if(distance != 0.)
+					candidate.priority = 1. / distance;
+				else
+					candidate.priority = std::numeric_limits<double>::max();
 				new_candidates.insert(candidate);
 			}
 		}
