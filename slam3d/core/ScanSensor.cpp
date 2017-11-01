@@ -246,9 +246,8 @@ void ScanSensor::collectEdgeCandidates(IdType vertex)
 	{
 		try
 		{
-			EdgeObject const &edge = mMapper->getGraph()->getEdge(vertex, vertex_it->index, mName);
-			if(edge.constraint->getSensorLabel() != "seq" && edge.constraint->getSensorLabel() != "loop")
-				continue;
+			mMapper->getGraph()->getEdge(vertex, vertex_it->index, mName);
+			continue;
 		}catch(InvalidEdge &e){}
 		catch(InvalidVertex &e)
 		{
@@ -261,16 +260,19 @@ void ScanSensor::collectEdgeCandidates(IdType vertex)
 		if(graph_dist <= mPatchBuildingRange * 2 || graph_dist < mMinLoopLength)
 			continue;
 
-		float distance = computeDistance(mMapper->getGraph()->getMeasurement(v.measurementUuid), v.correctedPose,
+		float distance = std::abs(computeDistance(mMapper->getGraph()->getMeasurement(v.measurementUuid), v.correctedPose,
 			mMapper->getGraph()->getMeasurement(vertex_it->measurementUuid),
-			vertex_it->correctedPose);
+			vertex_it->correctedPose));
 		if(distance > mNeighborRadius)
 			continue;
 
 		LinkCandidate candidate;
 		candidate.source = vertex;
 		candidate.target = vertex_it->index;
-		candidate.priority = -1. * distance;
+		if(distance != 0.)
+			candidate.priority = 1. / distance;
+		else
+			candidate.priority = std::numeric_limits<double>::max();
 		new_candidates.insert(candidate);
 	}
 
