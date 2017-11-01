@@ -12,7 +12,7 @@ namespace slam3d
    * Provides a prior for a 3d orientation vertex. Again the measurement is represented by an
    * Vector3D vector.
    */
-class EdgeGravityPrior : public g2o::BaseUnaryEdge<1, g2o::Vector3D, g2o::VertexSE3>
+class EdgeGravityPrior : public g2o::BaseUnaryEdge<2, g2o::Vector3D, g2o::VertexSE3>
 {
 public:
 	EIGEN_MAKE_ALIGNED_OPERATOR_NEW

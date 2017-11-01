@@ -45,7 +45,7 @@ namespace slam3d
 		
 		void addNode(unsigned id, Transform pose);
 		void addConstraint(unsigned source, unsigned target, Transform tf, Covariance cov);
-		void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, double var);
+		void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov);
 		void setFixed(unsigned id);
 		bool compute(unsigned iterations);
 		void clear();
