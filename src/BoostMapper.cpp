@@ -236,7 +236,7 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 	if(mOdometry && newVertex && mAddOdometryRollPitchPrior)
 	{
 		Covariance odom_cov = mOdometry->calculateCovariance(odometry);
-		addEdgePrioir(newVertex, Eigen::Quaterniond(odometry.rotation()), pow(0.5 * (sqrt(odom_cov(3,3)) + sqrt(odom_cov(4,4))), 2.0), "Gravity", "gravity");
+		addEdgePrioir(newVertex, Eigen::Quaterniond(odometry.rotation()), odom_cov.block(3,3,2,2), "Gravity", "gravity");
 	}
 
 	collectEdgeCandidates(newVertex);
@@ -307,7 +307,7 @@ void BoostMapper::addEdge(Vertex source, Vertex target,
 	mLogger->message(INFO, (boost::format("Created '%4%' edge from node %1% to node %2% (from %3%).") % source_id % target_id % sensor % label).str());
 }
 
-void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orientation, double var, const std::string& sensor, const std::string& label)
+void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov, const std::string& sensor, const std::string& label)
 {
 	Edge unary_edge;
 	bool inserted;
@@ -315,7 +315,8 @@ void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orienta
 
 	unsigned id = mPoseGraph[vertex].index;
 	mPoseGraph[unary_edge].transform = Transform(orientation);
-	mPoseGraph[unary_edge].covariance = var * Covariance::Identity();
+	mPoseGraph[unary_edge].covariance = Covariance::Identity();
+	mPoseGraph[unary_edge].covariance.block(3,3,2,2) = cov;
 	mPoseGraph[unary_edge].sensor = sensor;
 	mPoseGraph[unary_edge].label = label;
 	mPoseGraph[unary_edge].source = id;
@@ -323,7 +324,7 @@ void BoostMapper::addEdgePrioir(Vertex vertex, const Eigen::Quaterniond& orienta
 
 	if(mSolver)
 	{
-		mSolver->addGravityConstraint(id, orientation, var);
+		mSolver->addGravityConstraint(id, orientation, cov);
 	}
 	mLogger->message(INFO, (boost::format("Created '%3%' prior edge for node %1% (from %2%).") % id % sensor % label).str());
 }
