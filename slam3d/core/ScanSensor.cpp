@@ -274,7 +274,6 @@ void ScanSensor::collectEdgeCandidates(IdType vertex)
 {
 	VertexObject v = mMapper->getGraph()->getVertex(vertex);
 	std::multiset<LinkCandidate> new_candidates;
-
 	VertexObjectList vertices = mMapper->getGraph()->getVerticesFromSensor(mName);
 	int numOfVertices = vertices.size();
 
@@ -282,20 +281,22 @@ void ScanSensor::collectEdgeCandidates(IdType vertex)
 	{
 		try
 		{
-			EdgeObject const &edge = mMapper->getGraph()->getEdge(vertex, vertex_it->index, mName);
-			if(edge.constraint->getSensorLabel() != "seq" && edge.constraint->getSensorLabel() != "loop")
-				continue;
+			mMapper->getGraph()->getEdge(vertex, vertex_it->index, mName);
+			continue;
 		}catch(InvalidEdge &e){}
 
-		float distance = computeDistance(mMapper->getGraph()->getMeasurement(v.measurementUuid), v.correctedPose,
+		float distance = std::abs(computeDistance(mMapper->getGraph()->getMeasurement(v.measurementUuid), v.correctedPose,
 			mMapper->getGraph()->getMeasurement(vertex_it->measurementUuid),
-			vertex_it->correctedPose);
+			vertex_it->correctedPose));
 		if(distance <= mNeighborRadius)
 		{
 			LinkCandidate candidate;
 			candidate.source = vertex;
 			candidate.target = vertex_it->index;
-			candidate.priority = -1. * distance;
+			if(distance != 0.)
+				candidate.priority = 1. / distance;
+			else
+				candidate.priority = std::numeric_limits<double>::max();
 			new_candidates.insert(candidate);
 		}
 	}
