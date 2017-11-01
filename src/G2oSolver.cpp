@@ -81,7 +81,7 @@ void G2oSolver::addConstraint(unsigned source, unsigned target, Transform tf, Co
 	mNewEdges.insert(constraint);
 }
 
-void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, double var)
+void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov)
 {
 	g2o::OptimizableGraph::Vertex* v = mOptimizer.vertex(vertex_id);
 	if(v == NULL)
@@ -90,9 +90,7 @@ void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaternion
 	EdgeGravityPrior* constraint = new EdgeGravityPrior();
 	constraint->vertices()[0] = v;
 	constraint->setMeasurement(orientation.inverse() * Eigen::Vector3d::UnitZ());
-	Eigen::Matrix<double,1,1> information;
-	information << 1. / var;
-	constraint->setInformation(information);
+	constraint->setInformation(cov.inverse());
 	if(mRobustKernel)
 		constraint->setRobustKernel(mRobustKernel);
 

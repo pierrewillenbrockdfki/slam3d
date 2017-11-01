@@ -201,7 +201,7 @@ namespace slam3d
 		 */
 		void addEdgePrioir(Vertex vertex,
 						const Eigen::Quaterniond& orientation,
-						double var,
+						const Eigen::Matrix2d& cov,
 						const std::string &sensor,
 						const std::string &label);
 

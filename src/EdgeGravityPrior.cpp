@@ -1,10 +1,11 @@
 #include "EdgeGravityPrior.hpp"
+#include <mtk/types/S2.hpp>
 
 namespace slam3d
 {
 
 // point to camera projection, monocular
-EdgeGravityPrior::EdgeGravityPrior() : g2o::BaseUnaryEdge<1, g2o::Vector3D, g2o::VertexSE3>()
+EdgeGravityPrior::EdgeGravityPrior() : g2o::BaseUnaryEdge<2, g2o::Vector3D, g2o::VertexSE3>()
 {
 	setMeasurement(g2o::Vector3D::UnitZ());
 	information().setIdentity();
@@ -40,7 +41,10 @@ void EdgeGravityPrior::computeError()
 {
 	g2o::VertexSE3 *v = static_cast<g2o::VertexSE3*>(_vertices[0]);
 	Eigen::Quaterniond q = Eigen::Quaterniond(v->estimate().rotation());
-	_error << acos((q.inverse() * Eigen::Vector3d::UnitZ()).dot(_measurement));
+	MTK::S2<double> measurement(_measurement);
+	MTK::S2<double> state(q.inverse() * Eigen::Vector3d::UnitZ());
+	MTK::vectview<double, 2> error(_error.data());
+	state.boxminus(error, measurement);
 }
 
 bool EdgeGravityPrior::setMeasurementFromState()

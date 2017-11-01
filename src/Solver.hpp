@@ -105,7 +105,7 @@ namespace slam3d
 		/**
 		 * @brief Adds a prior constraint modeling the gravity vector of the given vertex.
 		 */
-		virtual void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, double var) = 0;
+		virtual void addGravityConstraint(unsigned vertex_id, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov) = 0;
 		
 		/**
 		 * @brief Fix the node with the given id, so it is not moved during optimization.
