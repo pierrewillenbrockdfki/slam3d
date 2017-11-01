@@ -519,12 +519,14 @@ void BoostMapper::collectEdgeCandidates(Vertex vertex)
 
 	// add only the best candidates to the list
 	unsigned num_new_candidates = 0;
+	mLogger->message(INFO, (boost::format("Link candidates for vertex %1%:") % vertex).str());
 	for(std::multiset<LinkCandidate>::iterator candidate = new_candidates.begin(); candidate != new_candidates.end(); candidate++, num_new_candidates++)
 	{
 		if(num_new_candidates >= mMaxNeighorLinks)
 			break;
 
 		candidates.insert(*candidate);
+		mLogger->message(INFO, (boost::format("  %1% with priority %2% (distance: %3%).") % candidate->target % candidate->priority % (1./candidate->priority)).str());
 	}
 }
 
@@ -532,43 +534,42 @@ unsigned BoostMapper::linkCandidates(unsigned int num)
 {
 	unsigned linked = 0;
 	unsigned link_attempts = 0;
-        std::vector<std::pair<LinkCandidate, TransformWithCovariance>> itemsWithResult;
+	std::vector<std::pair<LinkCandidate, TransformWithCovariance>> itemsWithResult;
 	std::multiset<LinkCandidate>::iterator candidate = candidates.begin();
 	while(link_attempts < num && candidate != candidates.end())
 	{
-                itemsWithResult.push_back(std::make_pair(*candidate, TransformWithCovariance()));
-                candidate = candidates.erase(candidate);
-                link_attempts++;
-        }
+		itemsWithResult.push_back(std::make_pair(*candidate, TransformWithCovariance()));
+		candidate = candidates.erase(candidate);
+		link_attempts++;
+	}
         
-        #pragma omp parallel for
-        for(size_t i = 0; i < itemsWithResult.size(); i++)
-        {
-            std::pair<LinkCandidate, TransformWithCovariance> &res(itemsWithResult[i]);
-            try
-            {
-                mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
-                res.second = link(res.first.source, res.first.target, res.first.sensor);
-                #pragma omp critical(linkUpdate)
-                {
-                    linked++;
-                }
-            }
-            catch(NoMatch &e)
-            {
-                mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
-                res.second.invalidateTransform();
-            }
-        }
+	#pragma omp parallel for
+	for(size_t i = 0; i < itemsWithResult.size(); i++)
+	{
+		std::pair<LinkCandidate, TransformWithCovariance> &res(itemsWithResult[i]);
+		try
+		{
+			mLogger->message(INFO, (boost::format("Process candidate with priority %1%.") % res.first.priority).str());
+			res.second = link(res.first.source, res.first.target, res.first.sensor);
+			#pragma omp critical(linkUpdate)
+			{
+				linked++;
+			}
+		}
+		catch(NoMatch &e)
+		{
+			mLogger->message(WARNING, (boost::format("Failed to match vertex %1% and %2%, because %3%.") % res.first.source % res.first.target % e.what()).str());
+			res.second.invalidateTransform();
+		}
+	}
 	
 	for(std::pair<LinkCandidate, TransformWithCovariance> &res : itemsWithResult)
-        {
-            if(res.second.hasValidTransform())
-            {
-                addEdge(res.first.source, res.first.target, res.second.getTransform(), res.second.getCovariance(), res.first.sensor->getName(), "loop");
-            }
-        }
-	mLogger->message(INFO, (boost::format("%1% link candidates in queue.") % candidates.size()).str());
+	{
+		if(res.second.hasValidTransform())
+		{
+			addEdge(res.first.source, res.first.target, res.second.getTransform(), res.second.getCovariance(), res.first.sensor->getName(), "loop");
+		}
+	}
 	return linked;
 }
 

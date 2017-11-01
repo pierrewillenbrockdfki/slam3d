@@ -129,6 +129,8 @@ bool G2oSolver::compute(unsigned iterations)
 	{
 		*stopFlag = false;
 	}
+
+	mOptimizer.setComputeBatchStatistics(true);
 	
 	// Do the graph optimization
 	if(mInitialized)
@@ -151,6 +153,15 @@ bool G2oSolver::compute(unsigned iterations)
 	}
 	mLogger->message(INFO ,(boost::format("Optimization finished after %1% iterations.") % iter).str());
 
+	const g2o::BatchStatisticsContainer& optimizer_stats =  mOptimizer.batchStatistics();
+	std::stringstream string_stream;
+	for(const g2o::G2OBatchStatistics& stats : optimizer_stats)
+	{
+		if(stats.iteration >= 0)
+			string_stream << stats << std::endl;
+	}
+	mLogger->message(DEBUG, string_stream.str());
+
 	// Clear previous optimization result
 	mCorrections.clear();
 
@@ -165,7 +176,8 @@ bool G2oSolver::compute(unsigned iterations)
 			indices.push_back(std::make_pair((*n)->hessianIndex(), (*n)->hessianIndex()));
 	}
 	g2o::SparseBlockMatrix<g2o::MatrixXD> spinv;
-	mOptimizer.computeMarginals(spinv, indices);
+	if(!mOptimizer.computeMarginals(spinv, indices))
+		mLogger->message(ERROR, "Failed to compute marginals!");
 
 	// extract relaxed poses with uncertainty
 	for (g2o::SparseOptimizer::VertexContainer::const_iterator n = nodes.begin(); n < nodes.end(); n++)
