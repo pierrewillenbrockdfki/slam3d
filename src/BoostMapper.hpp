@@ -234,7 +234,7 @@ namespace slam3d
 		 * @return estimated transform between the vertices
 		 * @throw everything Sensor::calculateTransform can throw
 		 */
-		TransformWithCovariance link(Vertex source, Vertex target, Sensor* sensor);
+		TransformWithCovariance link(Vertex source, Vertex target, const Sensor* sensor);
 		
 		/**
 		 * @brief Gets a list with all vertices from a given sensor.
