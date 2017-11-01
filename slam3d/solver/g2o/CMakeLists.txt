@@ -15,6 +15,7 @@ target_include_directories(solver-g2o
 target_link_libraries(solver-g2o
 	PUBLIC
 		core
+		mtk::mtk
 	PRIVATE
 		g2o::core
 		g2o::stuff

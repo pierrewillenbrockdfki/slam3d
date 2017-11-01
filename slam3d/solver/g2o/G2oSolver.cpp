@@ -164,9 +164,7 @@ void G2oSolver::addGravityConstraint(IdType vertex_id, ConstraintGravity::Ptr gc
 	EdgeGravityPrior* constraint = new EdgeGravityPrior();
 	constraint->vertices()[0] = v;
 	constraint->setMeasurement(gc->getOrientation().inverse() * Eigen::Vector3d::UnitZ());
-	Eigen::Matrix<double,1,1> information;
-	information << 1. / gc->getVar();
-	constraint->setInformation(information);
+	constraint->setInformation(gc->getCov().inverse());
 	if(mInt->robustKernel)
 		constraint->setRobustKernel(mInt->robustKernel);
 

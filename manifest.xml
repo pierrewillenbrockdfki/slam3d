@@ -15,6 +15,7 @@
   <depend package="suitesparse" />
   <depend package="jsoncpp" />
   <depend package="flann" />
+  <depend package="slam/mtk"/>
   
   <keywords>
     <keyword>Mapping</keyword>

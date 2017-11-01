@@ -194,18 +194,18 @@ namespace slam3d
 		typedef boost::shared_ptr<ConstraintGravity> Ptr;
 
 	public:
-		ConstraintGravity(const std::string& sensor, const std::string& label, const Eigen::Quaterniond& orientation, double var)
-		: Constraint(sensor, label), mOrientation(orientation), mVar(var) {}
+		ConstraintGravity(const std::string& sensor, const std::string& label, const Eigen::Quaterniond& orientation, const Eigen::Matrix2d& cov)
+		: Constraint(sensor, label), mOrientation(orientation), mCov(cov) {}
 
 		ConstraintType getType() { return Gravity; }
 		const char* getTypeName() { return "Gravity"; }
 
 		const Eigen::Quaterniond& getOrientation() const { return mOrientation; }
-		double getVar() const { return mVar; }
+		const Eigen::Matrix2d& getCov() const { return mCov; }
 
 	protected:
 		Eigen::Quaterniond mOrientation;
-		double mVar;
+		Eigen::Matrix2d mCov;
 	};
 
 	/**

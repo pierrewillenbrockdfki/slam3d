@@ -147,7 +147,7 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 	if(mOdometry && mAddOdometryRollPitchPrior)
 	{
 		Covariance<6> odom_cov = mOdometry->calculateCovariance(odom);
-		ConstraintGravity::Ptr gc(new ConstraintGravity("Gravity", "gravity", Eigen::Quaterniond(odom.rotation()), pow(0.5 * (sqrt(odom_cov(3,3)) + sqrt(odom_cov(4,4))), 2.0)));
+		ConstraintGravity::Ptr gc(new ConstraintGravity("Gravity", "gravity", Eigen::Quaterniond(odom.rotation()), odom_cov.block(3,3,2,2)));
 		mMapper->getGraph()->addEdgePrioir(newVertex, gc);
 	}
 
