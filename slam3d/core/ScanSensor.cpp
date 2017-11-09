@@ -270,7 +270,11 @@ void ScanSensor::collectEdgeCandidates(IdType vertex)
 		candidate.source = vertex;
 		candidate.target = vertex_it->index;
 		if(distance != 0.)
-			candidate.priority = 1. / distance;
+		{
+			TransformWithCovariance delta = v.correctedPose.preCompositionInv(vertex_it->correctedPose);
+			float mahalanobis_distance = sqrt(delta.translation.transpose() * delta.cov.block(0,0,3,3).inverse() * delta.translation);
+			candidate.priority = 1. / std::min(distance, mahalanobis_distance);
+		}
 		else
 			candidate.priority = std::numeric_limits<double>::max();
 		new_candidates.insert(candidate);
