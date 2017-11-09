@@ -66,9 +66,7 @@ namespace slam3d
 
 		virtual float estimatedDistance(TransformWithCovariance& transform) const
 		{
-			double euclidean_distance = transform.translation.norm();
-			double mahalanobis_distance = sqrt(transform.translation.transpose() * transform.cov.block(0,0,3,3).inverse() * transform.translation);
-			return std::min(euclidean_distance, mahalanobis_distance) - coverage_radius;
+			return transform.translation.norm() - coverage_radius;
 		}
 		
 	protected:
