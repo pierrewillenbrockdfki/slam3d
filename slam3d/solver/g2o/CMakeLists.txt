@@ -2,6 +2,9 @@ add_library(solver-g2o SHARED
 	edge_direction_prior.cpp
 	edge_position_prior.cpp
 	edge_orientation_prior.cpp
+	edge_direction_prior_with_bias.cpp
+	edge_so3_prior.cpp
+	vertex_so3.cpp
 	G2oSolver.cpp
 )
 
@@ -14,6 +17,7 @@ target_include_directories(solver-g2o
 target_link_libraries(solver-g2o
 	PUBLIC
 		core
+		mtk::mtk
 	PRIVATE
 		g2o::core
 		g2o::stuff
