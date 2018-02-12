@@ -21,7 +21,9 @@ bool EdgeGravityPrior::read(std::istream& is)
 	if (is.bad()) {
 		return false;
 	}
-	is >> information()(0,0);
+    for (int i=0; i<3; i++)
+        for (int j=0; i<3; i++)
+            is >> information()(j,i);
 	if (is.bad()) {
 		//  we overwrite the information matrix
 		information().setIdentity();
@@ -33,7 +35,9 @@ bool EdgeGravityPrior::write(std::ostream& os) const
 {
 	for (int i=0; i<3; i++)
 		os  << _measurement[i] << " ";
-	os << information()(0,0);
+    for (int i=0; i<3; i++)
+        for (int j=0; i<3; i++)
+            os << information()(j,i);
 	return os.good();
 }
 

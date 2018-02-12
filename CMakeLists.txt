@@ -39,6 +39,9 @@ add_library(slam3d
 	src/G2oSolver.cpp
 	src/TransformWithCovariance.cpp
 	src/EdgeGravityPrior.cpp
+	src/EdgeGravityPriorWithBias.cpp
+	src/EdgeSO3Prior.cpp
+	src/VertexSO3.cpp
 )
 
 target_link_libraries(slam3d
