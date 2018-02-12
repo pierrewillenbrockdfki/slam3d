@@ -38,11 +38,13 @@
 #include <g2o/core/robust_kernel_impl.h>
 
 #include <boost/format.hpp>
+#include "EdgeGravityPriorWithBias.hpp"
 #include "EdgeGravityPrior.hpp"
+#include "EdgeSO3Prior.hpp"
 
 using namespace slam3d;
 
-typedef g2o::LinearSolverCholmod<g2o::BlockSolver_6_3::PoseMatrixType> SlamLinearSolver;
+typedef g2o::LinearSolverCholmod<g2o::BlockSolverX::PoseMatrixType> SlamLinearSolver;
 
 struct G2oSolver::Internal
 {
@@ -66,6 +68,7 @@ G2oSolver::G2oSolver(Logger* logger) : Solver(logger), mInt(new Internal)
 
 	mInt->robustKernel = nullptr;
 	mInitialized = false;
+	mIMUInBodyBiasStd = 0.017453293 * Eigen::Vector3d::Ones(); // 1 degree
 }
 
 G2oSolver::~G2oSolver()
@@ -163,15 +166,58 @@ void G2oSolver::addGravityConstraint(unsigned vertex_id, const Eigen::Quaternion
 	if(v == NULL)
 		throw UnknownVertex(vertex_id);
 
-	EdgeGravityPrior* constraint = new EdgeGravityPrior();
-	constraint->vertices()[0] = v;
-	constraint->setMeasurement(orientation.inverse() * Eigen::Vector3d::UnitZ());
-	constraint->setInformation(cov.inverse());
-	if(mRobustKernel)
-		constraint->setRobustKernel(mRobustKernel);
+	if(!mIMUInBodyBiasStd.isZero())
+	{
+		int imu_in_body_bias_id = std::numeric_limits< int >::max() - 1;
+		g2o::OptimizableGraph::Vertex* imu_in_body_bias = mOptimizer.vertex(imu_in_body_bias_id);
+		if(imu_in_body_bias == NULL)
+		{
+			// SO3 vertex models the bias in the imu-in-body rotation
+			slam3d::VertexSO3* bias_so3 = new slam3d::VertexSO3();
+			bias_so3->setEstimate(Eigen::Quaterniond::Identity());
+			bias_so3->setId(imu_in_body_bias_id);
+			imu_in_body_bias = bias_so3;
 
-	mOptimizer.addEdge(constraint);
-	mNewEdges.insert(constraint);
+			// Add the vertex to the optimizer
+			mOptimizer.addVertex(imu_in_body_bias);
+			mNewVertices.insert(imu_in_body_bias);
+
+			// constrain bias with given uncertainty
+			EdgeSO3Prior* constraint = new EdgeSO3Prior;
+			constraint->vertices()[0] = imu_in_body_bias;
+			constraint->setMeasurement(Eigen::Quaterniond::Identity());
+			Eigen::Matrix3d cov_bias = mIMUInBodyBiasStd.cwiseAbs2().asDiagonal();
+			constraint->setInformation(cov_bias.inverse());
+			if(mRobustKernel)
+				constraint->setRobustKernel(mRobustKernel);
+
+			mOptimizer.addEdge(constraint);
+			mNewEdges.insert(constraint);
+		}
+
+		EdgeGravityPriorWithBias* constraint = new EdgeGravityPriorWithBias;
+		constraint->vertices()[0] = v;
+		constraint->vertices()[1] = imu_in_body_bias;
+		constraint->setMeasurement(orientation.inverse() * Eigen::Vector3d::UnitZ());
+		constraint->setInformation(cov.inverse());
+		if(mRobustKernel)
+			constraint->setRobustKernel(mRobustKernel);
+
+		mOptimizer.addEdge(constraint);
+		mNewEdges.insert(constraint);
+	}
+	else
+	{
+		EdgeGravityPrior* constraint = new EdgeGravityPrior;
+		constraint->vertices()[0] = v;
+		constraint->setMeasurement(orientation.inverse() * Eigen::Vector3d::UnitZ());
+		constraint->setInformation(cov.inverse());
+		if(mRobustKernel)
+			constraint->setRobustKernel(mRobustKernel);
+
+		mOptimizer.addEdge(constraint);
+		mNewEdges.insert(constraint);
+	}
 }
 
 void G2oSolver::setFixed(IdType id)
@@ -313,5 +359,22 @@ void G2oSolver::setDCSEpsilon(double epsilon)
 
 		mInt->robustKernel->setDelta(epsilon);
 	}
+}
 
+void G2oSolver::setImuInBodyBiasUncertainty(const Eigen::Vector3d& missalignment_std)
+{
+    this->mIMUInBodyBiasStd = missalignment_std;
+}
+
+bool G2oSolver::getImuInBodyBias(Eigen::Quaterniond& missalignment)
+{
+    int imu_in_body_bias_id = std::numeric_limits< int >::max() - 1;
+    g2o::OptimizableGraph::Vertex* imu_in_body = mOptimizer.vertex(imu_in_body_bias_id);
+    if(imu_in_body)
+    {
+        VertexSO3 *imu2body_missalignment = static_cast<VertexSO3*>(imu_in_body);
+        missalignment = Eigen::Quaterniond(imu2body_missalignment->estimate());
+        return true;
+    }
+    return false;
 }

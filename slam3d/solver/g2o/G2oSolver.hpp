@@ -59,7 +59,14 @@ namespace slam3d
 		 * Modifies the epsilon parameter of the dynamic covariance scaling robust kernel.
 		 */
 		void setDCSEpsilon(double epsilon);
-		
+
+		/**
+		 * Sets the expected uncerteinty of the missalignment bias in radians.
+		 * Setting zeros will deactiave the bias estimation.
+		 */
+		void setImuInBodyBiasUncertainty(const Eigen::Vector3d& missalignment_std);
+		bool getImuInBodyBias(Eigen::Quaterniond& missalignment);
+
 		IdPoseVector getCorrections();
 		
 	protected:
@@ -70,6 +77,7 @@ namespace slam3d
 	private:
 		struct Internal;
 		std::unique_ptr<Internal> mInt;
+		Eigen::Vector3d mIMUInBodyBiasStd;
 	};
 }
 

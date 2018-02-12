@@ -6,6 +6,9 @@ add_library(core SHARED
 	Types.cpp
 	TransformWithCovariance.cpp
 	EdgeGravityPrior.cpp
+	EdgeGravityPriorWithBias.cpp
+	EdgeSO3Prior.cpp
+	VertexSO3.cpp
 )
 
 target_include_directories(core
