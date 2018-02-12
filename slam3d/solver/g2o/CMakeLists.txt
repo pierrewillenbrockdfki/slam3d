@@ -4,6 +4,9 @@ add_library(solver-g2o SHARED
 	edge_orientation_prior.cpp
 	G2oSolver.cpp
 	EdgeGravityPrior.cpp
+	EdgeGravityPriorWithBias.cpp
+	EdgeSO3Prior.cpp
+	VertexSO3.cpp
 )
 
 target_include_directories(solver-g2o
