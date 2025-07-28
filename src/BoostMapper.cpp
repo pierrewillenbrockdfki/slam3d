@@ -156,8 +156,10 @@ bool BoostMapper::addReading(Measurement::Ptr m, bool force)
 		mLastVertex = addVertex(m, mCurrentPose);
 		mLastOdometricPose = odometry;
 		mLogger->message(INFO, "Added first node to the graph.");
-		addEdge(root, mLastVertex, mCurrentPose, Covariance::Identity() * 100, "none", "root-link");
-
+		if(getVertexObjectsFromSensor(sensor->getName()).size() == 1)
+		{
+			addEdge(root, mLastVertex, mCurrentPose, Covariance::Identity(), "none", "root-link");
+		}
 		buildNeighborIndex(sensor->getName());
 		linkToNeighbors(mLastVertex, sensor, mMaxNeighorLinks);
 		mCurrentPose = Transform::Identity();
@@ -365,7 +367,7 @@ Measurement::Ptr BoostMapper::buildPatch(Vertex source, Sensor* sensor)
 			}
 		}
 	}
-	return sensor->createCombinedMeasurement(v_objects, mPoseGraph[source].corrected_pose);
+	return sensor->createCombinedMeasurement(v_objects, mPoseGraph[source].corrected_pose.getTransform());
 }
 
 void BoostMapper::addExternalReading(Measurement::Ptr m, boost::uuids::uuid s, const Transform& tf, const Covariance& cov, const std::string& sensor)
