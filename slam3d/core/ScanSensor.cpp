@@ -98,8 +98,21 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 {
 	if(mLastVertex == 0)
 	{
+		Transform currentPose = Transform::Identity();
+		// Add real vertex and link it to root
+		if(mUseOdometryHeading)
+		{
+			currentPose.linear() = odom.linear();
+		}
 		mLastVertex = mMapper->addMeasurement(m);
+		mMapper->getGraph()->setCorrectedPose(mLastVertex, currentPose);
 		mLastOdometry = odom;
+		mLogger->message(INFO, "Added first node to the graph.");
+		if(mMapper->getGraph()->getVerticesFromSensor(mName).size() == 1)
+		{
+			SE3Constraint::Ptr se3(new SE3Constraint("none", "root-link", currentPose, Covariance<6>::Identity()));
+			mMapper->getGraph()->addConstraint(0, mLastVertex, se3);
+		}
 		return true;
 	}
 	
