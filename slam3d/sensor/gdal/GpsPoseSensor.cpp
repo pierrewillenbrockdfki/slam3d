@@ -34,7 +34,7 @@ void GpsPoseSensor::handleNewVertex(IdType vertex)
 	}
 
 	slam3d::PositionConstraint::Ptr position(
-		new slam3d::PositionConstraint(mName, mPosition, mCovariance * mCovarianceScale, mSensorPose));
+		new slam3d::PositionConstraint(mName, "gpspose", mPosition, mCovariance * mCovarianceScale, mSensorPose));
 	mGraph->addConstraint(vertex, 0, position);
 	mHasNewData = false;
 }

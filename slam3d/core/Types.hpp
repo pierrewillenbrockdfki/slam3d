@@ -148,17 +148,19 @@ namespace slam3d
 		typedef boost::shared_ptr<Constraint> Ptr;
 		
 	public:
-		Constraint(const std::string& sensor) : mSensorName(sensor) {}
+		Constraint(const std::string& sensor, const std::string& label) : mSensorName(sensor), mSensorLabel(label) {}
 		virtual ~Constraint(){}
 		virtual ConstraintType getType() = 0;
 		virtual const char* getTypeName() = 0;
 
 		timeval getTimestamp() const { return mStamp; }
 		const std::string& getSensorName() const { return mSensorName; }
+		const std::string& getSensorLabel() const { return mSensorLabel; }
 
 	protected:
 		timeval mStamp;
 		std::string mSensorName;
+		std::string mSensorLabel;
 	};
 	
 	/**
@@ -170,8 +172,8 @@ namespace slam3d
 	public:
 		typedef boost::shared_ptr<SE3Constraint> Ptr;
 		
-		SE3Constraint(const std::string& s, const Transform& t, const Covariance<6>& i)
-		: Constraint(s), mRelativePose(t), mInformation(i) {}
+		SE3Constraint(const std::string& s, const std::string& l, const Transform& t, const Covariance<6>& i)
+		: Constraint(s, l), mRelativePose(t), mInformation(i) {}
 
 		ConstraintType getType() { return SE3; }
 		const char* getTypeName() { return "SE(3)"; }
@@ -194,8 +196,8 @@ namespace slam3d
 	public:
 		typedef boost::shared_ptr<GravityConstraint> Ptr;
 		
-		GravityConstraint(const std::string& s, const Direction& d, const Direction& r, const Covariance<2>& c)
-		: Constraint(s), mDirection(d), mReference(r), mCovariance(c) {}
+		GravityConstraint(const std::string& s, const std::string& l, const Direction& d, const Direction& r, const Covariance<2>& c)
+		: Constraint(s, l), mDirection(d), mReference(r), mCovariance(c) {}
 		
 		ConstraintType getType() { return GRAVITY; }
 		const char* getTypeName() { return "Gravity"; }
@@ -220,10 +222,11 @@ namespace slam3d
 		typedef boost::shared_ptr<PositionConstraint> Ptr;
 		
 		PositionConstraint(const std::string& s,
+                                   const std::string& l,
 		                   const Position& p,
 		                   const Covariance<3>& c,
 		                   const Transform& t)
-		: Constraint(s), mPosition(p), mCovariance(c), mSensorPose(t) {}
+		: Constraint(s, l), mPosition(p), mCovariance(c), mSensorPose(t) {}
 		
 		ConstraintType getType() { return POSITION; }
 		const char* getTypeName() { return "Position"; }
@@ -248,10 +251,11 @@ namespace slam3d
 		typedef boost::shared_ptr<OrientationConstraint> Ptr;
 		
 		OrientationConstraint(const std::string& s,
+		                      const std::string& l,
 		                      const Quaternion& q,
 		                      const Covariance<3>& c,
 		                      const Transform& t)
-		: Constraint(s), mOrientation(q), mCovariance(c), mSensorPose(t) {}
+		: Constraint(s, l), mOrientation(q), mCovariance(c), mSensorPose(t) {}
 		
 		ConstraintType getType() { return ORIENTATION; }
 		const char* getTypeName() { return "Orientation"; }
@@ -273,7 +277,7 @@ namespace slam3d
 	class TentativeConstraint : public Constraint
 	{
 	public:
-		TentativeConstraint(const std::string& s):  Constraint(s){}
+		TentativeConstraint(const std::string& s, const std::string& l):  Constraint(s, l){}
 		
 		ConstraintType getType() { return TENTATIVE; }
 		const char* getTypeName() { return "Tentative"; }

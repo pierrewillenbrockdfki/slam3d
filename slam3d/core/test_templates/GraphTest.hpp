@@ -42,10 +42,10 @@ void test_graph_construction(slam3d::Graph* graph)
 	addVertexToGraph(graph, 2, "R1", "S1");
 	addVertexToGraph(graph, 3, "R1", "S2");
 
-	slam3d::SE3Constraint::Ptr c1(new slam3d::SE3Constraint("S1", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
+	slam3d::SE3Constraint::Ptr c1(new slam3d::SE3Constraint("S1", "s1", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
 	BOOST_CHECK_NO_THROW(graph->addConstraint(1, 2, c1));
 	
-	slam3d::SE3Constraint::Ptr c2(new slam3d::SE3Constraint("S2", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
+	slam3d::SE3Constraint::Ptr c2(new slam3d::SE3Constraint("S2", "s2", slam3d::Transform::Identity(), slam3d::Covariance<6>::Identity()));
 	BOOST_CHECK_NO_THROW(graph->addConstraint(2, 3, c2));
 	
 	slam3d::EdgeObject query_res;
@@ -68,19 +68,19 @@ void test_graph_construction(slam3d::Graph* graph)
 	BOOST_CHECK_EQUAL(list.size(), 2);
 
 
-	slam3d::GravityConstraint::Ptr c3(new slam3d::GravityConstraint("S3", slam3d::Direction::Identity(), slam3d::Direction::Identity(), slam3d::Covariance<2>::Identity()));
+	slam3d::GravityConstraint::Ptr c3(new slam3d::GravityConstraint("S3", "s3", slam3d::Direction::Identity(), slam3d::Direction::Identity(), slam3d::Covariance<2>::Identity()));
 	slam3d::GravityConstraint::Ptr c3_res = addAndGetConstraint(graph, c3, 1, 2);
 	BOOST_CHECK_EQUAL(c3->getCovariance().matrix(), c3_res->getCovariance().matrix());
 	BOOST_CHECK_EQUAL(c3->getDirection().matrix(), c3_res->getDirection().matrix());
 	BOOST_CHECK_EQUAL(c3->getReference().matrix(), c3_res->getReference().matrix());
 
-	slam3d::PositionConstraint::Ptr c4(new slam3d::PositionConstraint("S4", slam3d::Position::Identity(), slam3d::Covariance<3>::Identity(), slam3d::Transform::Identity()));
+	slam3d::PositionConstraint::Ptr c4(new slam3d::PositionConstraint("S4", "s4", slam3d::Position::Identity(), slam3d::Covariance<3>::Identity(), slam3d::Transform::Identity()));
 	slam3d::PositionConstraint::Ptr c4_res = addAndGetConstraint(graph, c4, 1, 2);
 	BOOST_CHECK_EQUAL(c4->getCovariance().matrix(), c4_res->getCovariance().matrix());
 	BOOST_CHECK_EQUAL(c4->getPosition().matrix(), c4_res->getPosition().matrix());
 	BOOST_CHECK_EQUAL(c4->getSensorPose().matrix(), c4_res->getSensorPose().matrix());
 
-	slam3d::OrientationConstraint::Ptr c5(new slam3d::OrientationConstraint("S5", slam3d::Quaternion::Identity(), slam3d::Covariance<3>::Identity(), slam3d::Transform::Identity()));
+	slam3d::OrientationConstraint::Ptr c5(new slam3d::OrientationConstraint("S5", "s5", slam3d::Quaternion::Identity(), slam3d::Covariance<3>::Identity(), slam3d::Transform::Identity()));
 	slam3d::OrientationConstraint::Ptr c5_res = addAndGetConstraint(graph, c5, 1, 2);
 	BOOST_CHECK_EQUAL(c5->getCovariance().matrix(), c5_res->getCovariance().matrix());
 	BOOST_CHECK_EQUAL(c5->getOrientation().matrix(), c5_res->getOrientation().matrix());

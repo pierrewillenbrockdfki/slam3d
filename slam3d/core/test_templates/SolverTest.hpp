@@ -19,10 +19,10 @@ void test_optimization(Solver* solver)
 	solver->addVertex(3, pose);
 	BOOST_CHECK_THROW(solver->addVertex(3, pose), Solver::DuplicateVertex);
 
-	SE3Constraint::Ptr c_1_2(new SE3Constraint("DummySensor", tf_1_2, Covariance<6>::Identity()));
-	SE3Constraint::Ptr c_2_3(new SE3Constraint("DummySensor", tf_2_3, Covariance<6>::Identity()));
-	SE3Constraint::Ptr c_3_1(new SE3Constraint("DummySensor", tf_3_1, Covariance<6>::Identity()));
-	SE3Constraint::Ptr c_3_4(new SE3Constraint("DummySensor", tf_3_4, Covariance<6>::Identity()));
+	SE3Constraint::Ptr c_1_2(new SE3Constraint("DummySensor", "dummylabel", tf_1_2, Covariance<6>::Identity()));
+	SE3Constraint::Ptr c_2_3(new SE3Constraint("DummySensor", "dummylabel", tf_2_3, Covariance<6>::Identity()));
+	SE3Constraint::Ptr c_3_1(new SE3Constraint("DummySensor", "dummylabel", tf_3_1, Covariance<6>::Identity()));
+	SE3Constraint::Ptr c_3_4(new SE3Constraint("DummySensor", "dummylabel", tf_3_4, Covariance<6>::Identity()));
 
 	solver->addEdge(1,2,c_1_2);
 	solver->addEdge(2,3,c_2_3);

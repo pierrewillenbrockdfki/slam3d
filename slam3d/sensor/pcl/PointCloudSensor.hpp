@@ -146,11 +146,13 @@ namespace slam3d
 		 * @brief Create an ICP constraint between two point clouds.
 		 * @param source
 		 * @param target
+		 * @param label
 		 * @param odometry
 		 * @param loop whether this is a loop closure (true) or sequential match (false)
 		 */
 		virtual Constraint::Ptr createConstraint(const Measurement::Ptr& source,
 		                                         const Measurement::Ptr& target,
+		                                         const std::string& label,
 		                                         const Transform& odometry,
 		                                         bool loop);
 		

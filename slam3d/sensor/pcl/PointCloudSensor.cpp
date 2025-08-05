@@ -243,6 +243,7 @@ Measurement::Ptr PointCloudSensor::createCombinedMeasurement(const VertexObjectL
 
 Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& source,
                                                    const Measurement::Ptr& target,
+                                                   const std::string& label,
                                                    const Transform& odometry, bool loop)
 {
 	// Transform guess in sensor frame
@@ -270,7 +271,7 @@ Constraint::Ptr PointCloudSensor::createConstraint(const Measurement::Ptr& sourc
 	Transform transform = source->getSensorPose() * icp_result * target->getInverseSensorPose();
 	Covariance<6> covariance = Covariance<6>::Identity() * mCovarianceScale;
 	
-	return Constraint::Ptr(new SE3Constraint(mName, transform, covariance.inverse()));
+	return Constraint::Ptr(new SE3Constraint(mName, label, transform, covariance.inverse()));
 }
 
 PointCloud::Ptr PointCloudSensor::buildMap(const VertexObjectList& vertices) const

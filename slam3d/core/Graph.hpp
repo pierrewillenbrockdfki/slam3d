@@ -225,7 +225,7 @@ namespace slam3d
 		 * @param target_id
 		 * @param sensor
 		 */
-		void addTentativeConstraint(IdType source_id, IdType target_id, std::string& sensor);
+		void addTentativeConstraint(IdType source_id, IdType target_id, const std::string& sensor, const std::string& label);
 
 		/**
 		 * @brief Add a constraint (edge) between two vertices in the graph.

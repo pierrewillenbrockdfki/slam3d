@@ -57,7 +57,7 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m)
 	Measurement::Ptr source = mMapper->getGraph()->getMeasurement(mLastVertex);
 	try
 	{
-		Constraint::Ptr c = createConstraint(source, m, mLastTransform, false);
+		Constraint::Ptr c = createConstraint(source, m, "seq", mLastTransform, false);
 		SE3Constraint::Ptr se3 = boost::dynamic_pointer_cast<SE3Constraint>(c);
 		if(!se3 || checkMinDistance(mLastTransform = se3->getRelativePose()))
 		{
@@ -110,7 +110,7 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 		{
 			try
 			{
-				Constraint::Ptr c = createConstraint(source, m, mLastTransform, false);
+				Constraint::Ptr c = createConstraint(source, m, "seq", mLastTransform, false);
 				mMapper->getGraph()->addConstraint(mLastVertex, newVertex, c);
 
 				// Calculate the new pose relative from last pose
@@ -134,17 +134,17 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 	return false;
 }
 
-void ScanSensor::link(IdType source_id, IdType target_id)
+void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label)
 {
 	// We have no guess, so we use the current relative pose from the graph
 	Transform guess = mMapper->getGraph()->getTransform(source_id, target_id);
-	link(source_id, target_id, guess);
+	link(source_id, target_id, label, guess);
 }
 
-void ScanSensor::link(IdType source_id, IdType target_id, const Transform& guess)
+void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label, const Transform& guess)
 {
 	// Add a placeholder before starting the computation
-	mMapper->getGraph()->addTentativeConstraint(source_id, target_id, mName);
+	mMapper->getGraph()->addTentativeConstraint(source_id, target_id, mName, label);
 	
 	// Build local patches around source and target
 	Measurement::Ptr source_m = buildPatch(source_id);
@@ -153,7 +153,7 @@ void ScanSensor::link(IdType source_id, IdType target_id, const Transform& guess
 	// Create the relative pose constraint
 	try
 	{
-		Constraint::Ptr se3 = createConstraint(source_m, target_m, guess, true);
+		Constraint::Ptr se3 = createConstraint(source_m, target_m, label, guess, true);
 		mMapper->getGraph()->removeConstraint(source_id, target_id, mName);
 		mMapper->getGraph()->addConstraint(source_id, target_id, se3);
 	}catch(NoMatch &e)
@@ -198,7 +198,7 @@ void ScanSensor::linkToNeighbors(IdType vertex)
 		if(dist <= mPatchBuildingRange * 2 || dist < mMinLoopLength)
 			continue;
 		count++;
-		link(index, vertex);
+		link(index, vertex, "icp");
 	}
 }
 

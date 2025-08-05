@@ -54,7 +54,7 @@ void FlareSensor::handleNewVertex(IdType vertex)
 	pos(1) = mStatus.mCurrentPosition.y;
 	pos(2) = 0;
 	slam3d::PositionConstraint::Ptr position(new slam3d::PositionConstraint(
-		mName, pos,	slam3d::Covariance<3>::Identity() * mCovarianceScale, mSensorPose));
+		mName, "rtlsflare", pos,	slam3d::Covariance<3>::Identity() * mCovarianceScale, mSensorPose));
 	mGraph->addConstraint(vertex, 0, position);
 	mHasNewData = false;
 }

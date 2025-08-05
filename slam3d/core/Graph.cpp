@@ -126,12 +126,12 @@ IdType Graph::addVertex(Measurement::Ptr m, const Transform &corrected)
 	return id;
 }
 
-void Graph::addTentativeConstraint(IdType source_id, IdType target_id, std::string& sensor)
+void Graph::addTentativeConstraint(IdType source_id, IdType target_id, const std::string& sensor, const std::string& label)
 {
 	EdgeObject eo;
 	eo.source = source_id;
 	eo.target = target_id;
-	eo.constraint = Constraint::Ptr(new TentativeConstraint(sensor));
+	eo.constraint = Constraint::Ptr(new TentativeConstraint(sensor, label));
 	addEdge(eo);
 }
 

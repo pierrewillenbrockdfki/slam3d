@@ -121,6 +121,7 @@ namespace slam3d
 		 */
 		virtual Constraint::Ptr createConstraint(const Measurement::Ptr& source,
 		                                         const Measurement::Ptr& target,
+		                                         const std::string& label,
 		                                         const Transform& odometry,
 		                                         bool loop) = 0;
 
@@ -129,7 +130,7 @@ namespace slam3d
 		 * @param source_id
 		 * @param target_id
 		 */
-		virtual void link(IdType source_id, IdType target_id);
+		void link(IdType source_id, IdType target_id, const std::string& label);
 
 		/**
 		 * @brief Create a linking constraint between source and target.
@@ -137,7 +138,7 @@ namespace slam3d
 		 * @param target_id
 		 * @param guess
 		 */
-		virtual void link(IdType source_id, IdType target_id, const Transform& guess);
+		virtual void link(IdType source_id, IdType target_id, const std::string& label, const Transform& guess);
 
 
 		/**
