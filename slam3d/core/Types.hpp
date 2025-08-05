@@ -325,7 +325,6 @@ namespace slam3d
 	 */
 	struct EdgeObject
 	{
-		std::string label;
 		IdType source;
 		IdType target;
 		Constraint::Ptr constraint;

@@ -199,7 +199,9 @@ void BoostGraph::writeGraphToFile(const std::string& name)
 			ofs,
 			mPoseGraph,
 			boost::make_label_writer(boost::get(&VertexObject::label, mPoseGraph)),
-			boost::make_label_writer(boost::get(&EdgeObject::label, mPoseGraph)),
+			      [this](std::ostream& out, const Edge& v) {
+				      out << "[label=\""<< mPoseGraph[v].constraint->getSensorLabel() <<"\"]";
+			      },
 			boost::default_writer(),
 			boost::get(&VertexObject::index, mPoseGraph));
 	ofs.close();
