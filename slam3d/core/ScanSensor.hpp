@@ -27,6 +27,7 @@
 
 #include <slam3d/core/Sensor.hpp>
 #include <slam3d/core/Solver.hpp>
+#include <slam3d/core/Odometry.hpp>
 
 #include <mutex>
 
@@ -158,6 +159,24 @@ namespace slam3d
 		 */
 		Transform getCurrentPose() const;
 
+		/**
+		 * @brief Sets an odometry module to provide relative poses
+		 * @details Depending on the matching abilities of the
+		 * used sensors (e.g. a 360° laser-scanner), the mapping might work
+		 * correctly without an odometry module.
+		 * @param odom odometry module
+		 * @param add_edges whether to create odometry edges in the graph
+		 */
+		void setOdometry(Odometry* odom, bool add_edges = false);
+
+		/**
+		 * @brief Set to initialize the robot's heading from odometry.
+		 * @details This is mainly useful when the robot is equipped with an
+		 * compass and IMU to provide global orientation.
+		 * @param use whether to use odometry for initial heading
+		 */
+		void useOdometryHeading(bool use = true) {mUseOdometryHeading = use;}
+
 	private:
 		Solver* mPatchSolver;
 		std::mutex mPatchSolverMutex;
@@ -170,5 +189,9 @@ namespace slam3d
 
 		Transform mLastOdometry;
 		Transform mLastTransform;
+
+		Odometry* mOdometry;
+		bool mAddOdometryEdges;
+		bool mUseOdometryHeading;
 	};
 }

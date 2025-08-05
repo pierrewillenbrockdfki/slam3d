@@ -88,11 +88,11 @@ namespace slam3d
 		 * @param twc transform between measurement and source
 		 * @param sensor name of sensor that created the constraint (not the measurement!)
 		 */
-		virtual void addExternalMeasurement(Measurement::Ptr measurement,
-		                                    boost::uuids::uuid source_uuid,
-		                                    const Transform& transform,
-		                                    const Covariance<6>& information,
-		                                    const std::string& sensor);
+		void addExternalMeasurement(Measurement::Ptr measurement,
+		                            boost::uuids::uuid source_uuid,
+		                            const Transform& transform,
+		                            const Covariance<6>& information,
+		                            const std::string& sensor);
 
 		/**
 		 * @brief Add a constraint from another robot between two measurements.

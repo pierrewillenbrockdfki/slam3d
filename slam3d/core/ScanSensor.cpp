@@ -40,6 +40,9 @@ ScanSensor::ScanSensor(const std::string& n, Logger* l)
 	mLinkPrevious = true;
 	mLastTransform = Transform::Identity();
 	mLinkSensors.insert(n);
+	mOdometry = NULL;
+	mAddOdometryEdges = false;
+	mUseOdometryHeading = false;
 }
 
 ScanSensor::~ScanSensor()
@@ -100,38 +103,54 @@ bool ScanSensor::addMeasurement(const Measurement::Ptr& m, const Transform& odom
 		return true;
 	}
 	
-	// Add measurement if sufficient movement is reported by the odometry
 	mLastTransform = mLastOdometry.inverse() * odom;
-	if(checkMinDistance(mLastTransform))
-	{
-		IdType newVertex = mMapper->addMeasurement(m);
-		Measurement::Ptr source = mMapper->getGraph()->getMeasurement(mLastVertex);
-		if(mLinkPrevious)
-		{
-			try
-			{
-				Constraint::Ptr c = createConstraint(source, m, "seq", mLastTransform, false);
-				mMapper->getGraph()->addConstraint(mLastVertex, newVertex, c);
 
-				// Calculate the new pose relative from last pose
-				SE3Constraint::Ptr se3 = boost::dynamic_pointer_cast<SE3Constraint>(c);
-				if(se3)
-				{
-					mLastTransform = se3->getRelativePose();
-				}
-				Transform last_pose = mMapper->getGraph()->getVertex(mLastVertex).correctedPose;
-				mMapper->getGraph()->setCorrectedPose(newVertex, getCurrentPose());
-			}catch(std::exception &e)
-			{
-				mLogger->message(WARNING, (boost::format("Could not link Measurement to previous: %1%") % e.what()).str());
-			}
-		}
-		mLastOdometry = odom;
-		mLastVertex = newVertex;
-		mLastTransform = Transform::Identity();
-		return true;
+	// Now we have a node, that is not the first and has not been added yet
+	IdType newVertex = 0;
+	if(mAddOdometryEdges)
+	{
+		// Add the vertex to the pose graph
+		newVertex = mMapper->addMeasurement(m);
+		mMapper->getGraph()->setCorrectedPose(newVertex, mMapper->getGraph()->getVertex(mLastVertex).correctedPose * mLastTransform);
+
+		// Add an edge representing the odometry information
+		Covariance<6> odom_cov = mOdometry->calculateCovariance(mLastTransform);
+		SE3Constraint::Ptr se3(new SE3Constraint("Odometry", "odom", mLastTransform, odom_cov.inverse()));
+		mMapper->getGraph()->addConstraint(mLastVertex, newVertex, se3);
 	}
-	return false;
+
+	// Add measurement if sufficient movement is reported by the odometry
+	if(!newVertex)
+	{
+		if(!checkMinDistance(mLastTransform))
+			return false;
+		newVertex = mMapper->addMeasurement(m);
+	}
+
+	Measurement::Ptr source = mMapper->getGraph()->getMeasurement(mLastVertex);
+	if(mLinkPrevious)
+	{
+		try
+		{
+			Constraint::Ptr c = createConstraint(source, m, "seq", mLastTransform, false);
+			mMapper->getGraph()->addConstraint(mLastVertex, newVertex, c);
+
+			// Calculate the new pose relative from last pose
+			SE3Constraint::Ptr se3 = boost::dynamic_pointer_cast<SE3Constraint>(c);
+			if(se3)
+			{
+				mLastTransform = se3->getRelativePose();
+			}
+			mMapper->getGraph()->setCorrectedPose(newVertex, getCurrentPose());
+		}catch(std::exception &e)
+		{
+			mLogger->message(WARNING, (boost::format("Could not link Measurement to previous: %1%") % e.what()).str());
+		}
+	}
+	mLastOdometry = odom;
+	mLastVertex = newVertex;
+	mLastTransform = Transform::Identity();
+	return true;
 }
 
 void ScanSensor::link(IdType source_id, IdType target_id, const std::string& label)
@@ -302,4 +321,10 @@ Transform ScanSensor::getCurrentPose() const
 		return mMapper->getGraph()->getVertex(mLastVertex).correctedPose * mLastTransform;
 	else
 		return mMapper->getCurrentPose();
+}
+
+void ScanSensor::setOdometry(Odometry* odom, bool add_edges)
+{
+	mOdometry = odom;
+	mAddOdometryEdges = add_edges;
 }

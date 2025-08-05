@@ -426,7 +426,7 @@ namespace slam3d
 		/**
 		 * @brief Add the given VertexObject to the actual graph.
 		 * @details This method has to be implemented by the specification class.
-		 * It should not be used directly, but is used internally.
+		 * It should not be used directly, but is internally used by the method above.
 		 * @param v VertexObject to be stored in the graph
 		 */
 		virtual void addVertex(const VertexObject& v) = 0;

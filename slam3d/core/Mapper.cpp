@@ -98,7 +98,7 @@ IdType Mapper::addMeasurement(Measurement::Ptr m)
 			mLogger->message(ERROR, (boost::format("PoseSensor '%1%' failed: %2%") % ps->second->getName() % e.what()).str());
 		}
 	}
-	
+
 	// Return the new vertex index
 	return mLastIndex;
 }
