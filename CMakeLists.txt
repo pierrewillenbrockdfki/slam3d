@@ -33,3 +33,17 @@ install(
 	FILES package.xml
 	DESTINATION share/slam3d
 )
+
+# Generate test cases
+enable_testing()
+find_package(Boost COMPONENTS unit_test_framework REQUIRED)
+include_directories (${Boost_INCLUDE_DIRS})
+
+file(GLOB TEST_SRCS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} test/*.cpp)
+foreach(testSrc ${TEST_SRCS})
+	get_filename_component(testName ${testSrc} NAME_WE)
+	add_executable(test_${testName} ${testSrc})
+	target_link_libraries(test_${testName} ${Boost_LIBRARIES} core graph-boost sensor-pcl solver-g2o)
+	target_compile_definitions(test_${testName} PRIVATE -DBOOST_TEST_DYN_LINK)
+	add_test(${testName} test_${testName})
+endforeach(testSrc)
